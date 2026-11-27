@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {browserEntry,geminiModelForTask,taskRoute,validateDeepSeekSettings,IMAGE_MODEL,HARK_MODEL,validateImageSettings,validateFlowImageSettings,FLOW_IMAGE_RATIOS,BROWSER_PROVIDERS,optionIndex,modelIdFromLabel,freshStudioResult,freshDeepSeekResult} from '../browser_policy.mjs';
+import {browserEntry,geminiModelForTask,taskRoute,validateDeepSeekSettings,IMAGE_MODEL,HARK_MODEL,DEFAULT_IMAGE_PROVIDER,OPENAI_IMAGE_MODELS,OPENAI_IMAGE_DEFAULT_MODEL,validateImageSettings,validateFlowImageSettings,validateOpenAIImageSettings,FLOW_IMAGE_RATIOS,BROWSER_PROVIDERS,optionIndex,modelIdFromLabel,freshStudioResult,freshDeepSeekResult} from '../browser_policy.mjs';
 import {createAIStudioBrowser} from '../aistudio_browser.mjs';
 
 test('The browser entry defaults to AI Studio and disabled websites cannot be automated',()=>{
@@ -36,10 +36,66 @@ test('Flow is an explicit image channel and preserves existing defaults',()=>{
   assert.equal(route.count,2);
   assert.deepEqual(route.aspectRatios,['16:9','4:3','1:1','3:4','9:16']);
   assert.equal(Object.hasOwn(route,'thinking'),false);
-  assert.equal(taskRoute('image').provider,'aistudio');
+  assert.equal(taskRoute('image').provider,DEFAULT_IMAGE_PROVIDER);
+  assert.equal(taskRoute('image',{provider:'aistudio'}).provider,'aistudio');
+  assert.equal(taskRoute('image',{model:IMAGE_MODEL}).provider,'aistudio');
   assert.equal(taskRoute('design').provider,'aistudio');
   assert.throws(()=>taskRoute('code',{provider:'flow'}),/图片任务/);
-  assert.throws(()=>taskRoute('image',{provider:'flow',model:'Nano Banana Pro'}),/型号/);
+  assert.throws(()=>taskRoute('image',{provider:'flow',model:'Nano Banana Pro'}),/Nano Banana 2\.1/);
+});
+
+test('OpenAI / Codex Image API is the temporary default image channel with 2K fast model',()=>{
+  const route=taskRoute('image');
+  assert.deepEqual(route,{
+    provider:'openai_image',
+    channel:'api',
+    baseUrl:'https://api.openai.com/v1',
+    script:'scripts/openai_image.py',
+    model:OPENAI_IMAGE_DEFAULT_MODEL,
+    scene:'normal',
+    resolution:'2K',
+    aspectRatio:'1:1',
+    quality:'high',
+    complexity:'high',
+    outputFormat:'png',
+    background:'auto',
+  });
+  const simpleRoute=taskRoute('image',{scene:'simple'});
+  assert.equal(simpleRoute.quality,'medium');
+  assert.equal(simpleRoute.complexity,'medium');
+  assert.equal(taskRoute('image',{model:OPENAI_IMAGE_MODELS.sunburst}).model,'gpt-image-2.6-sunburst');
+  assert.throws(()=>taskRoute('code',{provider:'openai_image'}),/图片任务/);
+  assert.throws(()=>taskRoute('image',{provider:'openai_image',model:'gpt-image-2.5-flare'}),/GPT Image 2\.6/);
+  assert.throws(()=>taskRoute('image',{provider:'openai_image',model:'dall-e-3'}),/GPT Image 2\.6/);
+  assert.deepEqual(validateOpenAIImageSettings({aspectRatio:'16:9'}),{
+    model:'gpt-image-2.6-flare',
+    scene:'normal',
+    resolution:'2K',
+    aspectRatio:'16:9',
+    quality:'high',
+    complexity:'high',
+    outputFormat:'png',
+    background:'auto',
+    n:1,
+  });
+  assert.deepEqual(validateOpenAIImageSettings({aspectRatio:'1:1',scene:'simple'}),{
+    model:'gpt-image-2.6-flare',
+    scene:'simple',
+    resolution:'2K',
+    aspectRatio:'1:1',
+    quality:'medium',
+    complexity:'medium',
+    outputFormat:'png',
+    background:'auto',
+    n:1,
+  });
+  assert.equal(validateOpenAIImageSettings({size:'2048x1152'}).size,'2048x1152');
+  assert.throws(()=>validateOpenAIImageSettings({size:'2000x1001'}),/16/);
+  assert.throws(()=>validateOpenAIImageSettings({size:'4096x4096'}),/边界/);
+  assert.throws(()=>validateOpenAIImageSettings({background:'transparent',outputFormat:'jpeg'}),/png 或 webp/);
+  assert.throws(()=>validateOpenAIImageSettings({outputFormat:'gif',n:2}),/n=1/);
+  assert.throws(()=>validateOpenAIImageSettings({model:'gpt-image-2.5-flare'}),/GPT Image 2\.6/);
+  assert.throws(()=>validateOpenAIImageSettings({model:'gpt-image-2.5-sunburst'}),/GPT Image 2\.6/);
 });
 
 test('Flow enforces the five observed ratios and user-selected batch limits',()=>{

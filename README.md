@@ -19,15 +19,16 @@
 | 批量抽取字段、分类和固定格式整理 | Codex CLI（默认） | GPT-6 Luna / 低 `low` |
 | 代码视频和强动效 | Hark | Claude Opus 5.5，[新项目优先，普通聊天兜底](references/hark.md) |
 | 前端审美与视觉设计 | AI Studio 或 Hark | Gemini 3.1 Pro / High 或 Claude Opus 5.5 |
-| 生图和图片编辑 | AI Studio（默认）<br>Google Flow（可选） | AI Studio：Nano Banana 2.1，支持原生 2K / 4K 和 14 种比例<br>Flow：同型号，每次出 2–4 张、5 种常用比例与 2K / 4K 高清重塑下载，[使用说明](references/flow.md) |
+| 生图和图片编辑 | OpenAI / Codex API（临时默认）<br>AI Studio（可选）<br>Google Flow（可选） | OpenAI API：`scripts/openai_image.py`，默认快速模型 `gpt-image-2.6-flare`、2K、`high` 质量，高精度可选 `gpt-image-2.6-sunburst`，[使用说明](references/openai-image.md)<br>AI Studio：Nano Banana 2.1，支持原生 2K / 4K 和 14 种比例<br>Flow：同型号，每次出 2–4 张、5 种常用比例与 2K / 4K 高清重塑下载，[使用说明](references/flow.md) |
 | 指定的设计或综合分析 | Kimi 或智谱 | Kimi K3 或 GLM-5.3，均用极致档 |
 
 点名 Claude 做设计或代码也走 Hark。同一任务改稿沿用原项目。[Codex CLI 调用方式](references/codex-cli.md)
 
-### 生图双渠道：AI Studio 与 Google Flow
+### 生图三渠道：OpenAI / Codex API（临时默认）、AI Studio 与 Google Flow
 
-- **AI Studio（默认）**：适合需要原生 **2K / 4K** 分辨率、**14 种比例**（含 `21:9`、`2:3`、`4:5` 等）以及 `High` 思考强度的生图与改图任务，精确锁定 `gemini-nano-banana-2.1`。
-- **Google Flow（点名或提供项目链接时启用）**：适合一次批量生成 **2–4 张**图对比选稿（默认 2 张），每次生成主动选定并回读 `Nano Banana 2.1`，支持 `16:9`、`4:3`、`1:1`、`3:4`、`9:16` 五种常用比例；生成完成后可按 **1K 原始尺寸** 或 **2K / 4K 高清重塑** 下载（可用规格取决于当前账号权限）。两个渠道相互独立，未点名 Flow 时默认走 AI Studio，不自动互换。详情见 [Flow 生图说明](references/flow.md)。
+- **OpenAI / Codex Image API（临时默认）**：通过 `scripts/openai_image.py` 直接调用官方 `https://api.openai.com/v1`，默认快速模型 **`gpt-image-2.6-flare`**、默认 **2K**（支持 10 种预设比例与自定义 16 倍数像素）、一般画面默认 `high`（`quality=high`、`complexity=high`），简单画面加 `--scene simple` 切为 `medium`，默认 `output_format=png`，带 `--image` 自动走编辑接口。每次生成自动按真实 `usage` 计算费用并更新本地 `$100` 账本，输出底部费用与估算余额播报。高精度任务可切 `gpt-image-2.6-sunburst`。详情见 [OpenAI 生图 API 说明](references/openai-image.md)。
+- **AI Studio（点名切回或显式指定）**：适合需要原生 **2K / 4K** 分辨率、**14 种比例**（含 `21:9`、`2:3`、`4:5` 等）以及 `High` 思考强度的生图与改图任务，精确锁定 `gemini-nano-banana-2.1`。
+- **Google Flow（点名或提供项目链接时启用）**：适合一次批量生成 **2–4 张**图对比选稿（默认 2 张），每次生成主动选定并回读 `Nano Banana 2.1`，支持 `16:9`、`4:3`、`1:1`、`3:4`、`9:16` 五种常用比例；生成完成后可按 **1K 原始尺寸** 或 **2K / 4K 高清重塑** 下载（可用规格取决于当前账号权限）。三个渠道相互独立，不因单次失败自动互换。详情见 [Flow 生图说明](references/flow.md)。
 
 ## 环境准备
 
@@ -66,9 +67,22 @@ Codex 也可以放在 `$HOME/.codex/skills/lsf-ai-agent`。本地如果已经改
 使用 $lsf-ai-agent，让 Gemini 4 Neon 给出当前项目的重构方案。
 使用 $lsf-ai-agent，让 Codex CLI 用 Sol 排查这次回归，用 Astra 给出复杂架构方案。
 使用 $lsf-ai-agent，这次我复制粘贴中转，请给我一份完整的 Gemini 交接提示。
+使用 $lsf-ai-agent，用默认 OpenAI API（gpt-image-2.6-flare）生成 16:9、2K 的图片。
 使用 $lsf-ai-agent，在 AI Studio 生成 16:9、2K 的图片。
 使用 $lsf-ai-agent，用 Flow 生成 4 张 3:4 竖版产品图，按 2K 高清重塑下载。
 ```
+
+### OpenAI / Codex 生图 API（临时默认）
+
+使用 OpenAI Platform 的 `$100` API 额度，默认走快速模型 `gpt-image-2.6-flare` 与 2K 分辨率。Windows 下先运行以下命令隐藏录入密钥（也可通过环境变量 `OPENAI_API_KEY` 提供）：
+
+```powershell
+python -B -X utf8 scripts/openai_image.py auth --set
+python -B -X utf8 scripts/openai_image.py defaults
+python -B -X utf8 scripts/openai_image.py doctor
+```
+
+详情看 [OpenAI 生图 API 说明](references/openai-image.md)。
 
 ### 贞贞 API（可选）
 
@@ -88,6 +102,7 @@ python -B -X utf8 scripts/credential_store.py --status
 ```powershell
 node --test scripts/tests/browser_policy.test.mjs scripts/tests/gemini_browser.test.mjs
 python -B -X utf8 -m unittest discover -s scripts/tests -v
+python -B -X utf8 scripts/openai_image.py defaults
 python -B -X utf8 scripts/gemini_agent.py route --task design
 ```
 

@@ -58,6 +58,20 @@ export const IMAGE_RATIOS = Object.freeze(['1:1', '9:16', '16:9', '3:4', '4:3', 
 export const FLOW_IMAGE_MODEL_LABEL = 'Nano Banana 2.1';
 export const FLOW_IMAGE_RATIOS = Object.freeze(['16:9', '4:3', '1:1', '3:4', '9:16']);
 export const FLOW_IMAGE_COUNTS = Object.freeze([2, 3, 4]);
+// OpenAI / Codex Image API (temporary default using the user's $100 API credit; switch back to 'aistudio' anytime).
+export const DEFAULT_IMAGE_PROVIDER = 'openai_image';
+export const OPENAI_IMAGE_MODELS = Object.freeze({
+  flare: 'gpt-image-2.6-flare',
+  sunburst: 'gpt-image-2.6-sunburst',
+});
+export const OPENAI_IMAGE_DEFAULT_MODEL = OPENAI_IMAGE_MODELS.flare;
+export const OPENAI_IMAGE_RESOLUTIONS = Object.freeze(['1K', '2K', '4K']);
+export const OPENAI_IMAGE_SCENES = Object.freeze(['normal', 'simple']);
+export const OPENAI_IMAGE_RATIOS = Object.freeze(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '5:4', '4:5', '21:9']);
+export const OPENAI_IMAGE_QUALITIES = Object.freeze(['auto', 'low', 'medium', 'high', 'xhigh', 'max']);
+export const OPENAI_IMAGE_COMPLEXITIES = Object.freeze(['low', 'medium', 'high']);
+export const OPENAI_IMAGE_FORMATS = Object.freeze(['png', 'jpeg', 'webp', 'gif', 'svg']);
+export const OPENAI_IMAGE_BACKGROUNDS = Object.freeze(['auto', 'opaque', 'transparent']);
 
 export function browserEntry(provider = 'aistudio') {
   const entry = BROWSER_PROVIDERS[provider];
@@ -75,7 +89,7 @@ export function geminiModelForTask(task) {
   throw new Error('未知 Gemini 任务类型');
 }
 
-export function taskRoute(task, {provider, model} = {}) {
+export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
   const defaults = {
     design: 'aistudio',
     frontend: 'deepseek',
@@ -87,7 +101,7 @@ export function taskRoute(task, {provider, model} = {}) {
     architecture: 'antigravity',
     extraction: 'codex',
     chat: 'deepseek',
-    image: 'aistudio',
+    image: DEFAULT_IMAGE_PROVIDER,
     video: 'hark',
     motion: 'hark',
   };
@@ -95,17 +109,41 @@ export function taskRoute(task, {provider, model} = {}) {
   const antigravityModel = Object.values(ANTIGRAVITY_MODELS).includes(model);
   const studioTextModel = Object.values(AISTUDIO_MODELS).includes(model);
   const codexModel = Object.values(CODEX_MODELS).includes(model);
+  const openaiImageModel = Object.values(OPENAI_IMAGE_MODELS).includes(model);
   let selected = provider;
   if (!selected && model === HARK_MODEL) selected = 'hark';
   if (!selected && antigravityModel) selected = 'antigravity';
   if (!selected && studioTextModel) selected = 'aistudio';
   if (!selected && codexModel) selected = 'codex';
+  if (!selected && openaiImageModel) selected = 'openai_image';
+  if (!selected && task === 'image' && model === IMAGE_MODEL) selected = 'aistudio';
   selected ||= defaults[task];
-  if (task === 'image' && !['aistudio', 'flow'].includes(selected)) {
-    throw new Error('生图只使用 AI Studio 或 Flow 的 Nano Banana 2.1');
+  if (task === 'image' && !['openai_image', 'aistudio', 'flow'].includes(selected)) {
+    throw new Error('生图仅支持 OpenAI / Codex API（GPT Image 2.6）、AI Studio 或 Flow 的 Nano Banana 2.1');
+  }
+  if (selected === 'openai_image') {
+    if (task !== 'image') throw new Error('OpenAI 生图 API 仅用于图片任务');
+    if (model && !openaiImageModel) throw new Error('OpenAI 生图 API 仅支持 GPT Image 2.6：默认 gpt-image-2.6-flare，高精度可选 gpt-image-2.6-sunburst');
+    if (!OPENAI_IMAGE_SCENES.includes(scene)) throw new Error('OpenAI 生图 scene 仅支持 normal（一般画面 high）或 simple（简单画面 medium）');
+    const primary = model || OPENAI_IMAGE_DEFAULT_MODEL;
+    const tier = scene === 'simple' ? 'medium' : 'high';
+    return {
+      provider: 'openai_image',
+      channel: 'api',
+      baseUrl: 'https://api.openai.com/v1',
+      script: 'scripts/openai_image.py',
+      model: primary,
+      scene,
+      resolution: '2K',
+      aspectRatio: '1:1',
+      quality: tier,
+      complexity: tier,
+      outputFormat: 'png',
+      background: 'auto',
+    };
   }
   if (task === 'image' && model && model !== IMAGE_MODEL) {
-    throw new Error('生图任务没有此型号选项：仅支持 Nano Banana 2.1');
+    throw new Error('AI Studio / Flow 生图仅支持 Nano Banana 2.1');
   }
   if (['video', 'motion'].includes(task) && selected !== 'hark') {
     throw new Error('代码视频和强动效的委派入口为 Hark');
@@ -184,6 +222,51 @@ export function validateFlowImageSettings({model, aspectRatio, count = 2, resolu
   if (!FLOW_IMAGE_COUNTS.includes(count)) throw new Error('Flow 按用户要求每批只允许 2、3 或 4 张');
   if (resolution !== undefined || thinking !== undefined) throw new Error('Flow 当前没有生成分辨率或思考等级控件；2K/4K 是下载高清重塑选项');
   return {model, aspectRatio, count};
+}
+
+export function validateOpenAIImageSettings({
+  model = OPENAI_IMAGE_DEFAULT_MODEL,
+  resolution = '2K',
+  aspectRatio = '1:1',
+  size,
+  scene = 'normal',
+  quality,
+  complexity,
+  outputFormat = 'png',
+  background = 'auto',
+  n = 1,
+} = {}) {
+  const allowedModels = Object.values(OPENAI_IMAGE_MODELS);
+  if (!allowedModels.includes(model)) throw new Error('OpenAI 生图仅允许 GPT Image 2.6 系列（gpt-image-2.6-flare / gpt-image-2.6-sunburst）');
+  if (!OPENAI_IMAGE_SCENES.includes(scene)) throw new Error('OpenAI 生图 scene 仅支持 normal 或 simple');
+  const tier = scene === 'simple' ? 'medium' : 'high';
+  const resolvedQuality = quality ?? tier;
+  if (!OPENAI_IMAGE_QUALITIES.includes(resolvedQuality)) throw new Error('OpenAI 生图 quality 仅支持 auto/low/medium/high/xhigh/max');
+  const resolvedComplexity = complexity ?? tier;
+  if (!OPENAI_IMAGE_COMPLEXITIES.includes(resolvedComplexity)) {
+    throw new Error('OpenAI 生图 complexity 仅支持 low/medium/high');
+  }
+  if (!OPENAI_IMAGE_FORMATS.includes(outputFormat)) throw new Error('OpenAI 生图格式仅支持 png/jpeg/webp/gif/svg');
+  if (!OPENAI_IMAGE_BACKGROUNDS.includes(background)) throw new Error('background 仅支持 auto/opaque/transparent');
+  if (background === 'transparent' && !['png', 'webp'].includes(outputFormat)) {
+    throw new Error('transparent 背景要求 outputFormat 为 png 或 webp');
+  }
+  if (!Number.isInteger(n) || n < 1 || n > 10) throw new Error('OpenAI 生图 n 必须是 1~10 的整数');
+  if (['gif', 'svg'].includes(outputFormat) && n !== 1) throw new Error('gif 和 svg 输出要求 n=1');
+  if (size !== undefined) {
+    if (size !== 'auto') {
+      const m = /^([1-9][0-9]{2,3})x([1-9][0-9]{2,3})$/.exec(String(size));
+      if (!m) throw new Error('size 必须是 WIDTHxHEIGHT 像素格式或 auto');
+      const w = Number(m[1]), h = Number(m[2]);
+      if (w % 16 !== 0 || h % 16 !== 0) throw new Error('自定义尺寸宽高必须为 16 的倍数');
+      if (w > 3840 || h > 3840 || w * h < 655360 || w * h > 3840 * 2160) throw new Error('自定义尺寸超出 OpenAI 像素边界');
+      if (w / h < 1 / 3 - 1e-9 || w / h > 3 + 1e-9) throw new Error('自定义尺寸比例必须在 1:3 到 3:1 之间');
+    }
+    return {model, scene, size, quality: resolvedQuality, ...(resolvedComplexity ? {complexity: resolvedComplexity} : {}), outputFormat, background, n};
+  }
+  if (!OPENAI_IMAGE_RESOLUTIONS.includes(resolution)) throw new Error('OpenAI 生图分辨率档位仅支持 1K/2K/4K');
+  if (!OPENAI_IMAGE_RATIOS.includes(aspectRatio)) throw new Error('OpenAI 生图比例请从预设中选择，或传显式 size');
+  return {model, scene, resolution, aspectRatio, quality: resolvedQuality, ...(resolvedComplexity ? {complexity: resolvedComplexity} : {}), outputFormat, background, n};
 }
 
 export function optionValues(requested) {
