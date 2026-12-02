@@ -13,16 +13,17 @@
 | 任务 | 渠道 | 模型与设置 |
 |---|---|---|
 | 文案、文档与评审 | Antigravity CLI（默认）<br>Hark（点名 Claude） | Gemini 4 Hydrogen / High，额度用完切 AI Studio Hydrogen / High<br>Claude Opus 5.5 |
-| 前端实现、常规编码和修复 | DeepSeek（默认）<br>Codex CLI（点名 GPT） | DeepSeek 开启深度思考和智能搜索<br>GPT-6.2 Sol / 极高 `xhigh`，也负责疑难问题的排查与跟进 |
-| 复杂编程方案 | Antigravity CLI | Gemini 4 Neon / High，[额度用尽时按顺序切换](references/antigravity.md#额度用尽时) |
-| 复杂架构设计、技术方案权衡和 3D 建模方案 | Codex CLI（点名 GPT） | GPT-6.2 Astra / 极高 `xhigh` |
-| 批量抽取字段、分类和固定格式整理 | Codex CLI（默认） | GPT-6 Luna / 低 `low` |
+| 日常改代码、编码落地与修复（主力执行手） | Codex CLI（主力执行手）<br>DeepSeek（网页可选）<br>OpenCode CLI（显式指定） | `gpt-6.2-sol` / `xhigh`，平时听从其他架构/评审模型指挥去改代码干活，也承担独立代码审查（`review`）<br>DeepSeek 须同时开启深度思考和智能搜索<br>OpenCode 按 `--model <provider/model>` 经 `scripts/cli_delegate.py` 调用 |
+| 评审、复杂架构设计与复杂编程方案 | Antigravity CLI | `gemini-4-neon-xhigh`（Extra High），已移除 Argon 兜底，[额度用尽时顺延切 AI Studio `gemini-4-neon-xhigh` → Hark Claude Opus 5.5](references/antigravity.md#额度用尽时) |
+| 复杂架构设计、技术方案权衡和 3D 建模方案 | Codex CLI（点名 GPT） | `gpt-6.2-astra` / `ultra` |
+| 批量抽取字段、分类和固定格式整理 | Codex CLI（默认） | `gpt-6-luna` / `low` |
+| 工程角色委派（审查 / 挑刺 / 双路会诊 / 契约实现） | `scripts/cli_delegate.py --role` | `implement`=`gpt-6.2-sol@xhigh`；`review`=`gpt-6.2-sol@xhigh`（只读独立会话）；`critique`=按当前宿主交叉（Codex→`gemini-4-neon-xhigh`，Antigravity→`gpt-6.2-astra@ultra`）；`diagnose`=`gpt-6.2-astra@ultra` + `gemini-4-neon-xhigh`，详见 [本机 CLI 统一调度](references/cli-delegate.md) |
 | 代码视频和强动效 | Hark | Claude Opus 5.5，[新项目优先，普通聊天兜底](references/hark.md) |
 | 前端审美与视觉设计 | AI Studio 或 Hark | Gemini 3.1 Pro / High 或 Claude Opus 5.5 |
 | 生图和图片编辑 | OpenAI / Codex API（临时默认）<br>AI Studio（可选）<br>Google Flow（可选） | OpenAI API：`scripts/openai_image.py`，默认快速模型 `gpt-image-2.6-flare`、2K、`high` 质量，高精度可选 `gpt-image-2.6-sunburst`，[使用说明](references/openai-image.md)<br>AI Studio：Nano Banana 2.1，支持原生 2K / 4K 和 14 种比例<br>Flow：同型号，每次出 2–4 张、5 种常用比例与 2K / 4K 高清重塑下载，[使用说明](references/flow.md) |
 | 指定的设计或综合分析 | Kimi 或智谱 | Kimi K3 或 GLM-5.3，均用极致档 |
 
-点名 Claude 做设计或代码也走 Hark。同一任务改稿沿用原项目。[Codex CLI 调用方式](references/codex-cli.md)
+**凡点名 Claude、克劳德、Opus 或 Hark（无论设计、代码、会诊还是文案）一律走 Hark 网页，不调用本机 Claude Code CLI。** 同一任务改稿沿用原项目。详见 [本机 CLI 统一调度](references/cli-delegate.md) 与 [Codex CLI 调用方式](references/codex-cli.md)。
 
 ### 生图三渠道：OpenAI / Codex API（临时默认）、AI Studio 与 Google Flow
 
@@ -102,10 +103,11 @@ python -B -X utf8 scripts/credential_store.py --status
 ```powershell
 node --test scripts/tests/browser_policy.test.mjs scripts/tests/gemini_browser.test.mjs
 python -B -X utf8 -m unittest discover -s scripts/tests -v
+python -B -X utf8 scripts/cli_delegate.py onboard --scan
 python -B -X utf8 scripts/openai_image.py defaults
 python -B -X utf8 scripts/gemini_agent.py route --task design
 ```
 
 ## 许可证
 
-[MIT](LICENSE)。外部网站、浏览器工具和模型服务各自遵循它们自己的使用条款。
+[MIT](LICENSE)。外部网站、浏览器工具和模型服务各自遵循它们自己的使用条款。其中 `scripts/cli_delegate.py` 的本机 CLI 包装与角色委派机制基于 MIT 协议的 [`oil-oil/oil-delegate`](https://github.com/oil-oil/oil-dev-skills)（Copyright (c) 2026 oil-oil）裁剪融合。

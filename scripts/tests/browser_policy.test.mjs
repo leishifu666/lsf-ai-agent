@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {browserEntry,geminiModelForTask,taskRoute,validateDeepSeekSettings,IMAGE_MODEL,HARK_MODEL,DEFAULT_IMAGE_PROVIDER,OPENAI_IMAGE_MODELS,OPENAI_IMAGE_DEFAULT_MODEL,validateImageSettings,validateFlowImageSettings,validateOpenAIImageSettings,FLOW_IMAGE_RATIOS,BROWSER_PROVIDERS,optionIndex,modelIdFromLabel,freshStudioResult,freshDeepSeekResult} from '../browser_policy.mjs';
+import {browserEntry,geminiModelForTask,taskRoute,critiqueRoute,validateDeepSeekSettings,IMAGE_MODEL,HARK_MODEL,DELEGATE_ROLES,DEFAULT_IMAGE_PROVIDER,OPENAI_IMAGE_MODELS,OPENAI_IMAGE_DEFAULT_MODEL,validateImageSettings,validateFlowImageSettings,validateOpenAIImageSettings,FLOW_IMAGE_RATIOS,BROWSER_PROVIDERS,optionIndex,modelIdFromLabel,freshStudioResult,freshDeepSeekResult} from '../browser_policy.mjs';
 import {createAIStudioBrowser} from '../aistudio_browser.mjs';
 
 test('The browser entry defaults to AI Studio and disabled websites cannot be automated',()=>{
@@ -14,7 +14,7 @@ test('The browser entry defaults to AI Studio and disabled websites cannot be au
 test('AI Studio uses its own catalog IDs',()=>{
   for(const task of ['frontend','design'])assert.equal(geminiModelForTask(task),'gemini-3.1-pro-preview');
   for(const task of ['copywriting','copy_review','document','chat'])assert.equal(geminiModelForTask(task),'gemini-4-hydrogen');
-  assert.equal(geminiModelForTask('complex'),'gemini-4-neon');
+  assert.equal(geminiModelForTask('complex'),'gemini-4-neon-xhigh');
   assert.equal(geminiModelForTask('image'),IMAGE_MODEL);
 });
 test('Image policy rejects other models, 1K and unspecified ratios',()=>{
@@ -127,8 +127,10 @@ test('Canonical image label does not accept similarly named image models',()=>{
   assert.equal(modelIdFromLabel('Nano Banana Pro'),null);
   assert.equal(modelIdFromLabel('Gemini 3.1 Pro 预览'),'gemini-3.1-pro-preview');
   assert.equal(modelIdFromLabel('双子座4号氢\n双子-4-氢'),'gemini-4-hydrogen');
-  assert.equal(modelIdFromLabel('Gemini 4 Neon\ngemini-4-neon'),'gemini-4-neon');
-  assert.equal(modelIdFromLabel('Gemini 4 Argon\ngemini-4-argon'),'gemini-4-argon');
+  assert.equal(modelIdFromLabel('Gemini 4 Neon\ngemini-4-neon-xhigh'),'gemini-4-neon-xhigh');
+  assert.equal(modelIdFromLabel('Gemini 4 Neon Extra High'),'gemini-4-neon-xhigh');
+  assert.equal(modelIdFromLabel('Gemini 4 Neon\ngemini-4-neon'),null);
+  assert.equal(modelIdFromLabel('Gemini 4 Argon\ngemini-4-argon'),null);
   assert.equal(modelIdFromLabel('Gemini 4 Argon\ngemini-4-carbon'),null);
 });
 test('A streaming preview, stale body, or completed error cannot be delivered',()=>{
@@ -157,7 +159,10 @@ test('Virtualized conversation counts do not hide a new answer or accept an old 
 test('User task routing separates visual design, implementation and copywriting',()=>{
   assert.equal(taskRoute('design').model,'gemini-3.1-pro-preview');
   assert.equal(taskRoute('frontend').provider,'deepseek');
-  assert.equal(taskRoute('code').provider,'deepseek');
+  assert.equal(taskRoute('code').provider,'codex');
+  assert.equal(taskRoute('code').model,'gpt-6.2-sol');
+  assert.equal(taskRoute('review').provider,'codex');
+  assert.equal(taskRoute('review').model,'gpt-6.2-sol');
   for (const task of ['copywriting','copy_review','document']) {
     assert.deepEqual(taskRoute(task), {
       provider: 'antigravity', model: 'gemini-4-hydrogen-high', thinking: 'High',
@@ -176,15 +181,15 @@ test('User task routing separates visual design, implementation and copywriting'
   assert.equal(zhipu.search,'verify_switch_when_needed');
 });
 
-test('Codex uses Sol for implementation and debugging, Astra for design, and Luna for extraction',()=>{
-  for (const task of ['chat','code','frontend','complex']) {
+test('Codex uses Sol xhigh for implementation/review, Astra ultra for architecture/3D, and Luna low for extraction',()=>{
+  for (const task of ['chat','code','frontend','complex','review']) {
     assert.deepEqual(taskRoute(task,{provider:'codex'}),{
       provider:'codex', model:'gpt-6.2-sol', thinking:'xhigh',
     });
   }
   for (const task of ['design','architecture']) {
     assert.deepEqual(taskRoute(task,{provider:'codex'}),{
-      provider:'codex', model:'gpt-6.2-astra', thinking:'xhigh',
+      provider:'codex', model:'gpt-6.2-astra', thinking:'ultra',
     });
   }
   assert.deepEqual(taskRoute('extraction'),{
@@ -207,20 +212,22 @@ test('Copywriting, copy review, and document routes accept Gemini or Claude',()=
   }
 });
 
-test('Complex programming checks both CLI allowances before using AI Studio and the final CLI fallback',()=>{
+test('Complex architecture and programming use Gemini 4 Neon Extra High with AI Studio/Hark fallback and no Argon',()=>{
   const route = taskRoute('complex');
-  assert.equal(route.model, 'gemini-4-neon-high');
-  assert.equal(route.thinking, 'High');
+  assert.equal(route.model, 'gemini-4-neon-xhigh');
+  assert.equal(route.thinking, 'Extra High');
   assert.deepEqual(route.fallbacks, [
-    {provider:'antigravity', model:'gemini-4-argon-high', thinking:'High'},
-    {provider:'aistudio', model:'gemini-4-neon', thinking:'High'},
-    {provider:'aistudio', model:'gemini-4-argon', thinking:'High'},
-    {provider:'antigravity', model:'gemini-4-hydrogen-high', thinking:'High'},
+    {provider:'aistudio', model:'gemini-4-neon-xhigh', thinking:'Extra High'},
+    {provider:'hark', model:HARK_MODEL, thinking:'site_default'},
   ]);
-  assert.deepEqual(taskRoute('complex',{model:'gemini-4-argon-high'}).fallbacks, route.fallbacks.slice(1));
+  assert.deepEqual(taskRoute('complex',{provider:'aistudio'}),{
+    provider:'aistudio', model:'gemini-4-neon-xhigh', thinking:'Extra High',
+  });
   assert.deepEqual(taskRoute('code',{provider:'antigravity'}), route);
   assert.deepEqual(taskRoute('architecture'), route);
-  assert.throws(()=>taskRoute('complex',{provider:'antigravity',model:'gemini-4-neon-xhigh'}),/High/);
+  assert.deepEqual(taskRoute('review',{provider:'antigravity'}), route);
+  assert.throws(()=>taskRoute('complex',{provider:'antigravity',model:'gemini-4-argon-high'}),/Argon/);
+  assert.throws(()=>taskRoute('complex',{provider:'antigravity',model:'gemini-4-neon-high'}),/Extra High/);
 });
 
 test('Public browser routes expose only the supported provider set',()=>{
@@ -255,12 +262,59 @@ test('Explicit Claude tasks use Hark without overriding existing task defaults',
   assert.equal(taskRoute('design').provider,'aistudio');
   assert.equal(taskRoute('copywriting').provider,'antigravity');
   assert.equal(taskRoute('frontend').provider,'deepseek');
-  assert.equal(taskRoute('code').provider,'deepseek');
+  assert.equal(taskRoute('code').provider,'codex');
   assert.throws(()=>taskRoute('copywriting',{provider:'deepseek',model:HARK_MODEL}),/型号/);
   assert.throws(()=>taskRoute('code',{provider:'hark',model:'Claude Opus 4.6'}),/型号/);
   assert.throws(()=>taskRoute('image',{provider:'hark'}),/生图/);
   assert.throws(()=>taskRoute('image',{model:HARK_MODEL}),/生图/);
   assert.throws(()=>taskRoute('unknown',{provider:'hark'}),/未知任务/);
+  // Claude / Opus / CC aliases always normalize to Hark web, never local Claude Code CLI.
+  for(const alias of ['claude','cc','claude-code','opus','克劳德']){
+    const byProvider=taskRoute('code',{provider:alias});
+    assert.equal(byProvider.provider,'hark');
+    assert.equal(byProvider.model,HARK_MODEL);
+    assert.equal(byProvider.fallbackUrl,'https://hark.com/chat');
+  }
+  for(const modelAlias of ['claude','opus','Claude Opus 5.5','claude-opus-5.5']){
+    assert.equal(taskRoute('frontend',{model:modelAlias}).provider,'hark');
+    assert.equal(taskRoute('copywriting',{model:modelAlias}).provider,'hark');
+  }
+});
+
+test('OpenCode CLI is supported explicitly and delegate roles keep expected modes',()=>{
+  const oc=taskRoute('code',{provider:'opencode'});
+  assert.deepEqual(oc,{
+    provider:'opencode',
+    channel:'cli',
+    script:'scripts/cli_delegate.py',
+    model:'cli_default',
+    thinking:'cli_default',
+  });
+  assert.equal(taskRoute('complex',{provider:'oc',model:'openai/gpt-5'}).model,'openai/gpt-5');
+  assert.throws(()=>taskRoute('copywriting',{provider:'opencode'}),/Gemini 或 Claude/);
+  assert.throws(()=>taskRoute('image',{provider:'opencode'}),/生图/);
+  assert.throws(()=>taskRoute('motion',{provider:'opencode'}),/Hark/);
+  assert.deepEqual(critiqueRoute('codex'),{
+    provider:'antigravity',
+    model:'gemini-4-neon-xhigh',
+    thinking:'Extra High',
+  });
+  assert.deepEqual(critiqueRoute('antigravity'),{
+    provider:'codex',
+    model:'gpt-6.2-astra',
+    thinking:'ultra',
+  });
+  assert.throws(()=>critiqueRoute('unknown'),/交叉路由/);
+  assert.equal(DELEGATE_ROLES.implement.mode,'write');
+  assert.equal(DELEGATE_ROLES.implement.model,'gpt-6.2-sol');
+  assert.equal(DELEGATE_ROLES.review.mode,'read');
+  assert.equal(DELEGATE_ROLES.review.model,'gpt-6.2-sol');
+  assert.equal(DELEGATE_ROLES.critique.byHost.codex.model,'gemini-4-neon-xhigh');
+  assert.equal(DELEGATE_ROLES.critique.byHost.antigravity.model,'gpt-6.2-astra');
+  assert.equal(DELEGATE_ROLES.critique.byHost.antigravity.effort,'ultra');
+  assert.equal(DELEGATE_ROLES.diagnose.slots,2);
+  assert.equal(DELEGATE_ROLES.diagnose.targets[0].effort,'ultra');
+  assert.equal(DELEGATE_ROLES.diagnose.targets[1].model,'gemini-4-neon-xhigh');
 });
 
 test('AI Studio waits for setting and switch readback instead of rejecting a transient label',async()=>{
@@ -284,8 +338,10 @@ test('AI Studio waits for setting and switch readback instead of rejecting a tra
   assert.equal((await studio.setSwitch('Grounding with Google Search',true)).switches['Grounding with Google Search'],true);
   assert.equal(calls.filter(c=>c==='wait').length,2);
 });
+
 test('DeepSeek routes require both switches before submission',()=>{
-  assert.deepEqual(validateDeepSeekSettings(taskRoute('code')),{thinking:true,search:true});
+  assert.deepEqual(validateDeepSeekSettings(taskRoute('frontend')),{thinking:true,search:true});
+  assert.deepEqual(validateDeepSeekSettings(taskRoute('code',{provider:'deepseek'})),{thinking:true,search:true});
   assert.throws(()=>validateDeepSeekSettings({thinking:true,search:false}),/同时/);
   assert.throws(()=>validateDeepSeekSettings({thinking:false,search:true}),/同时/);
 });

@@ -8,6 +8,7 @@ const textModels = Object.values(AISTUDIO_MODELS);
 export function createAIStudioBrowser(page, {task = 'chat'} = {}) {
   browserEntry('aistudio');
   let selectedModel = null;
+  let selectedThinking = 'High';
   let lastPrompt = null;
   const editor = 'textarea[aria-label="Enter a prompt"]';
 
@@ -92,11 +93,13 @@ export function createAIStudioBrowser(page, {task = 'chat'} = {}) {
       selectedModel = id;
       return state;
     },
-    async configureText({model}) {
+    async configureText({model, thinking} = {}) {
       if (task === 'image') throw new Error('生图请使用 configureImage');
       await this.selectModel(model);
-      const state = await selectSetting('Thinking Level', 'High');
-      if (modelIdFromLabel(state.modelText) !== model) throw new Error('设置 High 后模型发生变化，重新核对');
+      const targetThinking = thinking || (model === AISTUDIO_MODELS.neon ? 'Extra High' : 'High');
+      const state = await selectSetting('Thinking Level', targetThinking);
+      if (modelIdFromLabel(state.modelText) !== model) throw new Error(`设置 ${targetThinking} 后模型发生变化，重新核对`);
+      selectedThinking = targetThinking;
       return state;
     },
     async setSwitch(label, enabled) {
@@ -129,7 +132,7 @@ export function createAIStudioBrowser(page, {task = 'chat'} = {}) {
       const state = await inspect();
       if (!selectedModel || modelIdFromLabel(state.modelText) !== selectedModel) throw new Error('本轮尚未确认模型');
       if (task === 'image') validateImageSettings({model: selectedModel, resolution: state.settings.Resolution, aspectRatio: state.settings['Aspect ratio']});
-      else optionIndex([state.settings['Thinking Level'] || ''], 'High');
+      else optionIndex([state.settings['Thinking Level'] || ''], selectedThinking);
       const actual = await page.evaluate(() => document.querySelector('textarea[aria-label="Enter a prompt"]')?.value);
       if (!lastPrompt || actual !== lastPrompt || state.generating) throw new Error('提示全文不符或已有生成，未重复发送');
       const submittedAt = Date.now();

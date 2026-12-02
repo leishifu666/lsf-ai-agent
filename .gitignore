@@ -17,3 +17,8 @@ node_modules/
 .DS_Store
 Thumbs.db
 work/
+.lsf-ai-agent/
+runs/
+config.local.json
+*ledger*.json
+*.secret

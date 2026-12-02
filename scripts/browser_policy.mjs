@@ -16,15 +16,38 @@ export const BROWSER_PROVIDERS = Object.freeze({
 });
 // User-confirmed Hark default; no model selection or identity check required.
 export const HARK_MODEL = 'Claude Opus 5.5';
+const HARK_PROVIDER_ALIASES = new Set(['hark', 'claude', 'cc', 'claude-code', 'claude_code', 'claudecode', 'opus', '克劳德']);
+const HARK_MODEL_ALIASES = new Set(['claude opus 5.5', 'claude-opus-5.5', 'claude', 'opus', 'claude opus', 'hark', '克劳德']);
+export const DELEGATE_ROLES = Object.freeze({
+  review: Object.freeze({mode: 'read', slots: 1, runner: 'codex', model: 'gpt-6.2-sol', effort: 'xhigh'}),
+  critique: Object.freeze({
+    mode: 'read',
+    slots: 1,
+    byHost: Object.freeze({
+      codex: Object.freeze({runner: 'antigravity', model: 'gemini-4-neon-xhigh'}),
+      antigravity: Object.freeze({runner: 'codex', model: 'gpt-6.2-astra', effort: 'ultra'}),
+    }),
+  }),
+  diagnose: Object.freeze({
+    mode: 'read',
+    slots: 2,
+    targets: Object.freeze([
+      Object.freeze({runner: 'codex', model: 'gpt-6.2-astra', effort: 'ultra'}),
+      Object.freeze({runner: 'antigravity', model: 'gemini-4-neon-xhigh'}),
+    ]),
+  }),
+  implement: Object.freeze({mode: 'write', slots: 1, runner: 'codex', model: 'gpt-6.2-sol', effort: 'xhigh'}),
+});
+const OPENCODE_TASKS = new Set(['chat', 'code', 'frontend', 'complex', 'design', 'architecture', 'extraction', 'review']);
 export const ANTIGRAVITY_MODELS = Object.freeze({
-  neon: 'gemini-4-neon-high',
+  neon: 'gemini-4-neon-xhigh',
   hydrogen: 'gemini-4-hydrogen-high',
-  argon: 'gemini-4-argon-high',
 });
 const ANTIGRAVITY_TASK_MODELS = Object.freeze({
   code: ANTIGRAVITY_MODELS.neon,
   complex: ANTIGRAVITY_MODELS.neon,
   architecture: ANTIGRAVITY_MODELS.neon,
+  review: ANTIGRAVITY_MODELS.neon,
   copywriting: ANTIGRAVITY_MODELS.hydrogen,
   copy_review: ANTIGRAVITY_MODELS.hydrogen,
   document: ANTIGRAVITY_MODELS.hydrogen,
@@ -41,6 +64,7 @@ const CODEX_TASKS = Object.freeze({
   code: CODEX_MODELS.sol,
   frontend: CODEX_MODELS.sol,
   complex: CODEX_MODELS.sol,
+  review: CODEX_MODELS.sol,
   design: CODEX_MODELS.astra,
   architecture: CODEX_MODELS.astra,
   extraction: CODEX_MODELS.luna,
@@ -48,8 +72,7 @@ const CODEX_TASKS = Object.freeze({
 export const AISTUDIO_MODELS = Object.freeze({
   pro: 'gemini-3.1-pro-preview',
   hydrogen: 'gemini-4-hydrogen',
-  neon: 'gemini-4-neon',
-  argon: 'gemini-4-argon',
+  neon: 'gemini-4-neon-xhigh',
 });
 export const IMAGE_MODEL = 'gemini-nano-banana-2.1';
 export const IMAGE_SIZES = Object.freeze(['2K', '4K']);
@@ -80,13 +103,24 @@ export function browserEntry(provider = 'aistudio') {
   return {...entry, provider};
 }
 
-// AI Studio catalog IDs; the CLI uses its own High model IDs.
+// AI Studio catalog IDs; the CLI uses its own model IDs with thinking suffixes.
 export function geminiModelForTask(task) {
   if (['frontend', 'design'].includes(task)) return AISTUDIO_MODELS.pro;
   if (['chat', 'copywriting', 'copy_review', 'document'].includes(task)) return AISTUDIO_MODELS.hydrogen;
-  if (['code', 'complex', 'architecture'].includes(task)) return AISTUDIO_MODELS.neon;
+  if (['code', 'complex', 'architecture', 'review'].includes(task)) return AISTUDIO_MODELS.neon;
   if (task === 'image') return IMAGE_MODEL;
   throw new Error('未知 Gemini 任务类型');
+}
+
+export function critiqueRoute(host) {
+  const key = typeof host === 'string' ? host.trim().toLowerCase() : '';
+  if (['codex', 'codex-cli', 'gpt'].includes(key)) {
+    return {provider: 'antigravity', model: ANTIGRAVITY_MODELS.neon, thinking: 'Extra High'};
+  }
+  if (['antigravity', 'agy', 'anti'].includes(key)) {
+    return {provider: 'codex', model: CODEX_MODELS.astra, thinking: 'ultra'};
+  }
+  throw new Error('critique 按当前宿主交叉路由，请指定 codex 或 antigravity');
 }
 
 export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
@@ -96,7 +130,8 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
     copywriting: 'antigravity',
     copy_review: 'antigravity',
     document: 'antigravity',
-    code: 'deepseek',
+    code: 'codex',
+    review: 'codex',
     complex: 'antigravity',
     architecture: 'antigravity',
     extraction: 'codex',
@@ -106,26 +141,33 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
     motion: 'hark',
   };
   if (!Object.hasOwn(defaults, task)) throw new Error('未知任务类型');
-  const antigravityModel = Object.values(ANTIGRAVITY_MODELS).includes(model);
-  const studioTextModel = Object.values(AISTUDIO_MODELS).includes(model);
-  const codexModel = Object.values(CODEX_MODELS).includes(model);
-  const openaiImageModel = Object.values(OPENAI_IMAGE_MODELS).includes(model);
-  let selected = provider;
-  if (!selected && model === HARK_MODEL) selected = 'hark';
+  const rawProvider = typeof provider === 'string' ? provider.trim() : provider;
+  const rawModel = typeof model === 'string' ? model.trim() : model;
+  const normalizedProvider = typeof rawProvider === 'string'
+    ? (HARK_PROVIDER_ALIASES.has(rawProvider.toLowerCase()) ? 'hark' : rawProvider.toLowerCase() === 'oc' ? 'opencode' : rawProvider)
+    : rawProvider;
+  const isHarkModel = typeof rawModel === 'string' && (rawModel === HARK_MODEL || HARK_MODEL_ALIASES.has(rawModel.toLowerCase()));
+  const normalizedModel = isHarkModel ? HARK_MODEL : rawModel;
+  const antigravityModel = Object.values(ANTIGRAVITY_MODELS).includes(normalizedModel);
+  const studioTextModel = Object.values(AISTUDIO_MODELS).includes(normalizedModel);
+  const codexModel = Object.values(CODEX_MODELS).includes(normalizedModel);
+  const openaiImageModel = Object.values(OPENAI_IMAGE_MODELS).includes(normalizedModel);
+  let selected = normalizedProvider;
+  if (!selected && isHarkModel) selected = 'hark';
   if (!selected && antigravityModel) selected = 'antigravity';
   if (!selected && studioTextModel) selected = 'aistudio';
   if (!selected && codexModel) selected = 'codex';
   if (!selected && openaiImageModel) selected = 'openai_image';
-  if (!selected && task === 'image' && model === IMAGE_MODEL) selected = 'aistudio';
+  if (!selected && task === 'image' && normalizedModel === IMAGE_MODEL) selected = 'aistudio';
   selected ||= defaults[task];
   if (task === 'image' && !['openai_image', 'aistudio', 'flow'].includes(selected)) {
     throw new Error('生图仅支持 OpenAI / Codex API（GPT Image 2.6）、AI Studio 或 Flow 的 Nano Banana 2.1');
   }
   if (selected === 'openai_image') {
     if (task !== 'image') throw new Error('OpenAI 生图 API 仅用于图片任务');
-    if (model && !openaiImageModel) throw new Error('OpenAI 生图 API 仅支持 GPT Image 2.6：默认 gpt-image-2.6-flare，高精度可选 gpt-image-2.6-sunburst');
+    if (normalizedModel && !openaiImageModel) throw new Error('OpenAI 生图 API 仅支持 GPT Image 2.6：默认 gpt-image-2.6-flare，高精度可选 gpt-image-2.6-sunburst');
     if (!OPENAI_IMAGE_SCENES.includes(scene)) throw new Error('OpenAI 生图 scene 仅支持 normal（一般画面 high）或 simple（简单画面 medium）');
-    const primary = model || OPENAI_IMAGE_DEFAULT_MODEL;
+    const primary = normalizedModel || OPENAI_IMAGE_DEFAULT_MODEL;
     const tier = scene === 'simple' ? 'medium' : 'high';
     return {
       provider: 'openai_image',
@@ -142,7 +184,7 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
       background: 'auto',
     };
   }
-  if (task === 'image' && model && model !== IMAGE_MODEL) {
+  if (task === 'image' && normalizedModel && normalizedModel !== IMAGE_MODEL) {
     throw new Error('AI Studio / Flow 生图仅支持 Nano Banana 2.1');
   }
   if (['video', 'motion'].includes(task) && selected !== 'hark') {
@@ -153,38 +195,46 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
   }
   if (selected === 'codex') {
     if (!Object.hasOwn(CODEX_TASKS, task)) throw new Error('这类任务未配置 Codex CLI');
-    if (model && !codexModel) throw new Error('Codex CLI 未配置此 GPT 型号');
-    const primary = model || CODEX_TASKS[task];
+    if (normalizedModel && !codexModel) throw new Error('Codex CLI 未配置此 GPT 型号');
+    const primary = normalizedModel || CODEX_TASKS[task];
+    const thinking = primary === CODEX_MODELS.luna ? 'low' : primary === CODEX_MODELS.astra ? 'ultra' : 'xhigh';
     return {
       provider: selected,
       model: primary,
-      thinking: primary === CODEX_MODELS.luna ? 'low' : 'xhigh',
+      thinking,
+    };
+  }
+  if (selected === 'opencode') {
+    if (!OPENCODE_TASKS.has(task)) throw new Error('这类任务未配置 OpenCode CLI');
+    return {
+      provider: 'opencode',
+      channel: 'cli',
+      script: 'scripts/cli_delegate.py',
+      model: normalizedModel || 'cli_default',
+      thinking: 'cli_default',
     };
   }
   if (selected === 'antigravity') {
     if (!Object.hasOwn(ANTIGRAVITY_TASK_MODELS, task)) throw new Error('这类任务未配置 Antigravity CLI');
-    if (model && !antigravityModel) throw new Error('Antigravity CLI 只使用已配置的 High 型号');
-    const primary = model || ANTIGRAVITY_TASK_MODELS[task];
-    const fallbacks = ANTIGRAVITY_TASK_MODELS[task] === ANTIGRAVITY_MODELS.neon
+    if (normalizedModel && !antigravityModel) throw new Error('Antigravity CLI 只使用已配置的 Neon Extra High 或 Hydrogen High 型号（已移除 Argon）');
+    const primary = normalizedModel || ANTIGRAVITY_TASK_MODELS[task];
+    const isNeon = primary === ANTIGRAVITY_MODELS.neon;
+    const fallbacks = isNeon
       ? [
-          {provider: 'antigravity', model: ANTIGRAVITY_MODELS.argon},
-          {provider: 'aistudio', model: AISTUDIO_MODELS.neon},
-          {provider: 'aistudio', model: AISTUDIO_MODELS.argon},
-          {provider: 'antigravity', model: ANTIGRAVITY_MODELS.hydrogen},
+          {provider: 'aistudio', model: AISTUDIO_MODELS.neon, thinking: 'Extra High'},
+          {provider: 'hark', model: HARK_MODEL, thinking: 'site_default'},
         ]
-      : [{provider: 'aistudio', model: AISTUDIO_MODELS.hydrogen}];
+      : [{provider: 'aistudio', model: AISTUDIO_MODELS.hydrogen, thinking: 'High'}];
     return {
       provider: selected,
       model: primary,
-      thinking: 'High',
-      fallbacks: fallbacks
-        .filter(candidate => candidate.model !== primary)
-        .map(candidate => ({...candidate, thinking: 'High'})),
+      thinking: isNeon ? 'Extra High' : 'High',
+      fallbacks,
     };
   }
   if (selected === 'flow' && task !== 'image') throw new Error('Flow 渠道仅用于图片任务');
   const entry = browserEntry(selected);
-  if (model && !((selected === 'aistudio' && studioTextModel) || (task === 'image' && ['aistudio', 'flow'].includes(selected) && model === IMAGE_MODEL) || (selected === 'hark' && model === HARK_MODEL))) throw new Error('该任务没有此显式型号选项');
+  if (normalizedModel && !((selected === 'aistudio' && studioTextModel) || (task === 'image' && ['aistudio', 'flow'].includes(selected) && normalizedModel === IMAGE_MODEL) || (selected === 'hark' && normalizedModel === HARK_MODEL))) throw new Error('该任务没有此显式型号选项');
   if (selected === 'flow') return {provider: selected, model: IMAGE_MODEL, modelLabel: FLOW_IMAGE_MODEL_LABEL, count: 2, aspectRatios: FLOW_IMAGE_RATIOS};
   if (selected === 'hark') {
     return {
@@ -200,7 +250,10 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
   if (selected === 'deepseek') return {provider:selected,thinking:true,search:true,model:'current_web_model'};
   if (selected === 'kimi') return {provider:selected,model:'K3',thinking:'极致',search:'verify_tool_use_when_needed'};
   if (selected === 'zhipu') return {provider:selected,model:'GLM-5.3',thinking:'极致',search:'verify_switch_when_needed'};
-  if (selected === 'aistudio') return {provider:selected,model:model || geminiModelForTask(task),thinking:'High'};
+  if (selected === 'aistudio') {
+    const targetModel = normalizedModel || geminiModelForTask(task);
+    return {provider: selected, model: targetModel, thinking: targetModel === AISTUDIO_MODELS.neon ? 'Extra High' : 'High'};
+  }
   throw new Error('该入口没有已验证的任务路由');
 }
 
@@ -270,7 +323,13 @@ export function validateOpenAIImageSettings({
 }
 
 export function optionValues(requested) {
-  const equivalents = {High: ['High', '高', '高的'], Medium: ['Medium', '中等', '中等的'], Low: ['Low', '低', '低的'], Minimal: ['Minimal', '最小', '最低']};
+  const equivalents = {
+    'Extra High': ['Extra High', 'XHigh', '超高', '极高'],
+    High: ['High', '高', '高的'],
+    Medium: ['Medium', '中等', '中等的'],
+    Low: ['Low', '低', '低的'],
+    Minimal: ['Minimal', '最小', '最低'],
+  };
   return equivalents[requested] || [requested];
 }
 
@@ -289,8 +348,8 @@ export function modelIdFromLabel(label = '') {
   return ({
     'nanobanana2.1': IMAGE_MODEL,
     'gemini3.1propreview': AISTUDIO_MODELS.pro,
-    'gemini4neon': AISTUDIO_MODELS.neon,
-    'gemini4argon': AISTUDIO_MODELS.argon,
+    'gemini4neonxhigh': AISTUDIO_MODELS.neon,
+    'gemini4neonextrahigh': AISTUDIO_MODELS.neon,
     'gemini4hydrogen': AISTUDIO_MODELS.hydrogen,
     'gemini4号氢': AISTUDIO_MODELS.hydrogen,
   })[normalized] || null;
