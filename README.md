@@ -1,7 +1,7 @@
 # LSF-AI 调度 Skill
 
 <p align="center">
-  <img src="./assets/lsf-ai-agent-cover.webp" alt="LSF-AI调度 Skill：视觉设计、文案写作、前端开发、根因分析、图像生成与结果验证" width="540">
+  <img src="./assets/lsf-ai-agent-cover.webp" alt="AI Agent Orchestration — 多个 AI 分工协作、相互审阅，最后回到原项目验证结果" width="540">
 </p>
 
 平时写项目，我会把活分给趁手的模型。重构前先让 Gemini 4 Neon 过一遍方案，写前端和改 bug 找 DeepSeek，做代码视频或强动效就去 Hark 找 Claude Opus 5.5。这个技能把这些用法记下来，省得每次都手动换渠道、再解释一遍项目。
