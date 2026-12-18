@@ -1,6 +1,6 @@
 ---
 name: lsf-ai-agent
-description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigravity / OpenCode）并在原项目验收。重要红线：凡点名 Claude、克劳德、Opus 或 Hark（无论写代码、改前端、审方案、会诊还是写文案），一律走 Hark 网页（Claude Opus 5.5），绝不调用本机 Claude Code CLI。支持任务分工、工程角色路由（review/critique/diagnose/implement）、读写权限分级、会话续接、文案/代码/动效视频/审美评审，以及生图（默认 OpenAI Image API gpt-image-2.6-flare 2K，显式可选 AI Studio / Flow Nano Banana 2.1）。仅修改技能时不发送模型任务。"
+description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigravity / OpenCode）并在原项目验收。重要红线：凡点名 Claude、克劳德、Opus 或 Hark（无论写代码、改前端、审方案、会诊还是写文案），一律走 Hark 网页（Claude Opus 5.5），绝不调用本机 Claude Code CLI。支持任务分工、工程角色路由（review/critique/diagnose/implement）、读写权限分级、会话续接、文案/代码/动效视频/审美评审，以及生图（默认 OpenAI Image API gpt-image-2.6-flare 2K，显式可选 AI Studio / Flow Nano Banana 3，支持原生透明底、图层拆解、对象分割编辑与 2K/4K/8K）。仅修改技能时不发送模型任务。"
 ---
 
 # LSF-多模型与本机 CLI 统一任务调度
@@ -25,7 +25,7 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 | 工程角色委派（代码审查 / 方案挑刺 / 双路会诊 / 契约实现） | `scripts/cli_delegate.py run --role <角色>` | 已按用户分工固化：`implement`=`gpt-6.3-astra@max`，`review`=`gpt-6.3-astra@max`（只读独立会话），`critique`=按当前宿主交叉（Codex 宿主→`gemini-4-neon-xhigh`，Antigravity 宿主→`gpt-6.3-astra@ultra`），`diagnose`=`gpt-6.3-astra@ultra` + `gemini-4-neon-xhigh` |
 | 普通问答 | 当前已选产品；未指定时 DeepSeek | 使用 DeepSeek 时仍须同时开启两项；明确使用 Gemini 时用 Antigravity CLI 的 Hydrogen / High |
 | 明确选择智谱的问答或综合分析 | GLM-5.3 / 极致 | 按任务核对联网模式开关及真实检索引用；GLM-Flash 为可选型号，不自动降级 |
-| 图片生成、图片编辑 | **OpenAI / Codex Image API（临时默认）：`gpt-image-2.6-flare`，2K** | 走 `scripts/openai_image.py`（使用用户 \$100 API 额度）；高精度可选 `gpt-image-2.6-sunburst`，详见 [OpenAI 生图 API](references/openai-image.md)。显式指定时可切 AI Studio（Nano Banana 2.1，2K/4K、默认 High）或 Google Flow（每批 2–4 张，见 [Flow](references/flow.md)） |
+| 图片生成、图片编辑 | **OpenAI / Codex Image API（临时默认）：`gpt-image-2.6-flare`，2K** | 走 `scripts/openai_image.py`（使用用户 \$100 API 额度）；高精度可选 `gpt-image-2.6-sunburst`，详见 [OpenAI 生图 API](references/openai-image.md)。显式指定或需要**原生透明底（RGBA Alpha）、图层拆解、精细对象分割、分层 SVG 或 8K 放大**时，切 AI Studio（**Nano Banana 3**，2K/4K/8K、默认 High，见 [AI Studio](references/aistudio.md)）或 Google Flow（每批 2–4 张，见 [Flow](references/flow.md)） |
 
 **Claude Opus 5.5 是文案、文档、复杂编程、前端审美与实现的高优先级可选模型**；用户点名 Claude、克劳德、Opus 或 Hark 时一律走 Hark 网页。其他任务沿用表中的既有默认入口。用户对它的“顶级、最强”评价作为任务偏好与质量目标，不写成客观测评结论。
 
@@ -90,9 +90,9 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 
 只有表内额度兜底及上述已授权路径允许自动切换；付费、升级和新建计费项目仍需明确授权。
 
-**OpenAI / Codex 生图 API（2026-11-25 临时默认）**：未指定其他生图渠道时，生图与改图默认调用 `scripts/openai_image.py` 走 OpenAI Platform API（消耗用户 \$100 API 额度），默认快速模型 **`gpt-image-2.6-flare`**、默认 **2K** 分辨率、`output_format=png`。画面复杂度分两档：**一般画面默认 `high`（`--scene normal`：`quality=high`、`complexity=high`）；简单画面用 `medium`（`--scene simple`：`quality=medium`、`complexity=medium`）**。复杂细节或强一致性编辑可显式传 `--model gpt-image-2.6-sunburst`。**每次调用结束后，必须在回复消息底部报告本次估算扣费与本地账本估算剩余余额**（直接读取返回 JSON 的 `billing.footer`，注明以 `platform.openai.com` 账单为准）。失败、超时或额度不足时不自动重试，也不自动回退网页渠道；用户点名 AI Studio、Flow 或 Nano Banana 2.1 时直接走对应渠道。需要切回网页默认时，仅需将 `scripts/browser_policy.mjs` 中的 `DEFAULT_IMAGE_PROVIDER` 改回 `'aistudio'`。详见 [OpenAI 生图 API](references/openai-image.md)。
+**OpenAI / Codex 生图 API（2026-11-25 临时默认）**：未指定其他生图渠道时，生图与改图默认调用 `scripts/openai_image.py` 走 OpenAI Platform API（消耗用户 \$100 API 额度），默认快速模型 **`gpt-image-2.6-flare`**、默认 **2K** 分辨率、`output_format=png`。画面复杂度分两档：**一般画面默认 `high`（`--scene normal`：`quality=high`、`complexity=high`）；简单画面用 `medium`（`--scene simple`：`quality=medium`、`complexity=medium`）**。复杂细节或强一致性编辑可显式传 `--model gpt-image-2.6-sunburst`。**每次调用结束后，必须在回复消息底部报告本次估算扣费与本地账本估算剩余余额**（直接读取返回 JSON 的 `billing.footer`，注明以 `platform.openai.com` 账单为准）。失败、超时或额度不足时不自动重试，也不自动回退网页渠道；用户点名 AI Studio、Flow 或 Nano Banana 3 时直接走对应渠道。需要切回网页默认时，仅需将 `scripts/browser_policy.mjs` 中的 `DEFAULT_IMAGE_PROVIDER` 改回 `'aistudio'`。详见 [OpenAI 生图 API](references/openai-image.md)。
 
-**Flow 生图渠道（2026-10-29）**：用户点名 Flow 或提供 Flow 项目链接时直接走该渠道，用 Ego Lite；未指定生图渠道时按上表默认渠道执行。每次生成前主动选择并回读 **Nano Banana 2.1**，不沿用未经核对的型号；每批 2/3/4 张，默认 2 张。比例按用途从 16:9、4:3、1:1、3:4、9:16 中主动选择，用户已明确比例时优先。Flow 未提供的比例不能只写进提示词冒充已选；不得未经说明改成其他比例或自动切渠道。
+**Flow 生图渠道（2026-10-29，2026-12-09 切换为 Nano Banana 3）**：用户点名 Flow 或提供 Flow 项目链接时直接走该渠道，用 Ego Lite；未指定生图渠道时按上表默认渠道执行。每次生成前主动选择并回读 **Nano Banana 3**，不沿用未经核对的型号；每批 2/3/4 张，默认 2 张。比例按用途从 16:9、4:3、1:1、3:4、9:16 中主动选择，用户已明确比例时优先。Flow 未提供的比例不能只写进提示词冒充已选；不得未经说明改成其他比例或自动切渠道。
 
 ## 按当前产品读取操作说明
 
@@ -105,8 +105,8 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 | Antigravity CLI | `scripts/cli_delegate.py --runner antigravity` | [Neon Extra High / Hydrogen High 与 Neon 额度兜底（已移除 Argon）](references/antigravity.md) |
 | Hark / Claude Opus 5.5 | `https://hark.com/projects/new` | [项目优先、聊天兜底、直接使用默认模型、严禁改调本机 Claude Code CLI](references/hark.md) |
 | OpenAI / Codex 生图 API | `scripts/openai_image.py`（`https://api.openai.com/v1`） | [GPT Image 2.6 Flare/Sunburst、2K 预设、凭据与计费保护](references/openai-image.md) |
-| Google AI Studio | `https://aistudio.google.com/prompts/new_chat` | [模型、思考、联网、比例及分辨率](references/aistudio.md) |
-| Google Flow 生图 | `https://flow.google.com/`；优先用户提供的项目链接 | [Nano Banana 2.1、2–4 张、五种比例、生成和高清重塑下载](references/flow.md) |
+| Google AI Studio | `https://aistudio.google.com/prompts/new_chat` | [模型、思考、联网、比例、分辨率与 Nano Banana 3 核心能力](references/aistudio.md) |
+| Google Flow 生图 | `https://flow.google.com/`；优先用户提供的项目链接 | [Nano Banana 3、2–4 张、五种比例、生成和高清重塑下载](references/flow.md) |
 | Kimi | `https://www.kimi.com/` | [K3、思考强度、工具与拥堵处理](references/kimi.md) |
 | DeepSeek | `https://chat.deepseek.com/` | [深度思考＋智能搜索](references/deepseek.md) |
 | 智谱清言 | `https://chatglm.cn/` | [GLM-5.3、极致思考、联网开关及实测限制](references/zhipu.md) |
@@ -128,8 +128,8 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 ## 图片硬约束
 
 - **OpenAI / Codex Image API（临时默认）**：通过 `scripts/openai_image.py` 调用 `https://api.openai.com/v1`，**仅使用 GPT Image 2.6 系列**（默认快速模型 **`gpt-image-2.6-flare`**，复杂构图或高精度编辑可选 **`gpt-image-2.6-sunburst`**，拒绝 2.5 及其他旧型号）；默认 **2K**（按比例映射到已校验的 16 像素倍数尺寸，如 `1:1` `2048×2048`、`16:9` `2048×1152`、`3:4` `1536×2048`）、一般画面默认 `quality=high` + `complexity=high`，简单画面使用 `--scene simple`（`quality=medium` + `complexity=medium`），默认 `output_format=png`。带参考图自动走 `/images/edits`。禁止自动重试付费请求，保存后由脚本回读实际像素、格式和 Alpha 并核验画面，**并在每次回复消息底部输出 `billing.footer`（本次估算扣费与账户估算剩余余额）**，见 [OpenAI 生图 API](references/openai-image.md)。
-- **AI Studio（显式切换）**：精确选 `gemini-nano-banana-2.1`，拒绝 Nano Banana Pro、2 Lite；分辨率只选 2K/4K，不用 1K；比例按用途明确选择，未指定时自主选择并说明，默认可用 1:1。生成前后回读型号、比例、分辨率和思考。等待 Stop 消失、Run 恢复，低分辨率预览不算最终原图，见 [AI Studio](references/aistudio.md)。
-- **Flow（显式切换）**：每批 2–4 张、每轮重选并回读 `Nano Banana 2.1`；只用五种已核对比例。当前生成面板没有分辨率或思考等级控件，不伪造 2K/4K/High 设置。下载菜单的 1K 是原始尺寸，2K/4K 标为“已高清重塑”；默认尝试 2K 下载并核验实际像素，4K 按任务需要和账号可用性选择，不付费升级。不得将高清重塑称为原生 2K/4K；需要原生高分辨率而当前渠道无法满足时说明限制，不自动换渠道。见 [Flow](references/flow.md)。
+- **AI Studio（显式切换）**：精确选 `gemini-nano-banana-3`（**Nano Banana 3**），拒绝 Nano Banana 2.1、Nano Banana Pro、2 Lite；分辨率只选 **2K / 4K / 8K**（默认主力 2K，复杂多轮编辑建议先 2K 定稿再升 4K/8K），不用 1K；比例按用途明确选择，未指定时自主选择并说明，默认可用 1:1。支持**原生 Alpha 透明底（RGBA PNG）、单次图层拆解（含遮挡背景自动补全）、精细对象分割编辑、空间控制及分层可编辑 SVG（具体导出形态以当次渠道控件/API 为准）**。生成前后回读型号、比例、分辨率和思考。等待 Stop 消失、Run 恢复，低分辨率预览不算最终原图；要求透明底时保存后必须核验真实 PNG 格式与有效 Alpha 通道，见 [AI Studio](references/aistudio.md)。
+- **Flow（显式切换）**：每批 2–4 张、每轮重选并回读 `Nano Banana 3`；只用五种已核对比例。当前生成面板没有分辨率或思考等级控件，不伪造 2K/4K/High 设置。下载菜单的 1K 是原始尺寸，2K/4K 标为“已高清重塑”；默认尝试 2K 下载并核验实际像素，4K 按任务需要和账号可用性选择，不付费升级。不得将高清重塑称为原生 2K/4K；需要原生高分辨率而当前渠道无法满足时说明限制，不自动换渠道。见 [Flow](references/flow.md)。
 
 保存后核验 MIME、扩展名、实际尺寸及画面内容；逐张对应本轮结果。未提供指定型号或规格时停止该生图请求，不自动替换。Flow 生成 2 张实测和 3/4 张设置回读属于不同验证范围，不把设置成功称为对应批次生成已通过。
 

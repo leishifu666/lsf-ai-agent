@@ -20,7 +20,7 @@
 | 工程角色委派（审查 / 挑刺 / 双路会诊 / 契约实现） | `scripts/cli_delegate.py --role` | `implement`=`gpt-6.3-astra@max`；`review`=`gpt-6.3-astra@max`（只读独立会话）；`critique`=按当前宿主交叉（Codex→`gemini-4-neon-xhigh`，Antigravity→`gpt-6.3-astra@ultra`）；`diagnose`=`gpt-6.3-astra@ultra` + `gemini-4-neon-xhigh`，详见 [本机 CLI 统一调度](references/cli-delegate.md) |
 | 代码视频和强动效 | Hark | Claude Opus 5.5，[新项目优先，普通聊天兜底](references/hark.md) |
 | 前端审美与视觉设计 | AI Studio 或 Hark | Gemini 3.1 Pro / High 或 Claude Opus 5.5 |
-| 生图和图片编辑 | OpenAI / Codex API（临时默认）<br>AI Studio（可选）<br>Google Flow（可选） | OpenAI API：`scripts/openai_image.py`，默认快速模型 `gpt-image-2.6-flare`、2K、`high` 质量，高精度可选 `gpt-image-2.6-sunburst`，[使用说明](references/openai-image.md)<br>AI Studio：Nano Banana 2.1，支持原生 2K / 4K 和 14 种比例<br>Flow：同型号，每次出 2–4 张、5 种常用比例与 2K / 4K 高清重塑下载，[使用说明](references/flow.md) |
+| 生图和图片编辑 | OpenAI / Codex API（临时默认）<br>AI Studio（可选）<br>Google Flow（可选） | OpenAI API：`scripts/openai_image.py`，默认快速模型 `gpt-image-2.6-flare`、2K、`high` 质量，高精度可选 `gpt-image-2.6-sunburst`，[使用说明](references/openai-image.md)<br>AI Studio：**Nano Banana 3**（`gemini-nano-banana-3`），支持 2K / 4K / 8K、14 种比例，以及原生透明底（RGBA Alpha）、图层拆解与对象分割编辑<br>Flow：同型号，每次出 2–4 张、5 种常用比例与 2K / 4K 高清重塑下载，[使用说明](references/flow.md) |
 | 指定的设计或综合分析 | Kimi 或智谱 | Kimi K3 或 GLM-5.3，均用极致档 |
 
 **凡点名 Claude、克劳德、Opus 或 Hark（无论设计、代码、会诊还是文案）一律走 Hark 网页，不调用本机 Claude Code CLI。** 同一任务改稿沿用原项目。详见 [本机 CLI 统一调度](references/cli-delegate.md) 与 [Codex CLI 调用方式](references/codex-cli.md)。
@@ -28,8 +28,8 @@
 ### 生图三渠道：OpenAI / Codex API（临时默认）、AI Studio 与 Google Flow
 
 - **OpenAI / Codex Image API（临时默认）**：通过 `scripts/openai_image.py` 直接调用官方 `https://api.openai.com/v1`，默认快速模型 **`gpt-image-2.6-flare`**、默认 **2K**（支持 10 种预设比例与自定义 16 倍数像素）、一般画面默认 `high`（`quality=high`、`complexity=high`），简单画面加 `--scene simple` 切为 `medium`，默认 `output_format=png`，带 `--image` 自动走编辑接口。每次生成自动按真实 `usage` 计算费用并更新本地 `$100` 账本，输出底部费用与估算余额播报。高精度任务可切 `gpt-image-2.6-sunburst`。详情见 [OpenAI 生图 API 说明](references/openai-image.md)。
-- **AI Studio（点名切回或显式指定）**：适合需要原生 **2K / 4K** 分辨率、**14 种比例**（含 `21:9`、`2:3`、`4:5` 等）以及 `High` 思考强度的生图与改图任务，精确锁定 `gemini-nano-banana-2.1`。
-- **Google Flow（点名或提供项目链接时启用）**：适合一次批量生成 **2–4 张**图对比选稿（默认 2 张），每次生成主动选定并回读 `Nano Banana 2.1`，支持 `16:9`、`4:3`、`1:1`、`3:4`、`9:16` 五种常用比例；生成完成后可按 **1K 原始尺寸** 或 **2K / 4K 高清重塑** 下载（可用规格取决于当前账号权限）。三个渠道相互独立，不因单次失败自动互换。详情见 [Flow 生图说明](references/flow.md)。
+- **AI Studio（点名切回或显式指定）**：精确锁定 **`gemini-nano-banana-3`（Nano Banana 3）**，支持 **2K / 4K / 8K** 分辨率、**14 种比例**（含 `21:9`、`2:3`、`4:5` 等）与 `High` 思考强度，并具备**原生 Alpha 透明底输出、单次图层拆解（含背景补全）、精细对象分割与空间控制**能力。
+- **Google Flow（点名或提供项目链接时启用）**：适合一次批量生成 **2–4 张**图对比选稿（默认 2 张），每次生成主动选定并回读 `Nano Banana 3`，支持 `16:9`、`4:3`、`1:1`、`3:4`、`9:16` 五种常用比例；生成完成后可按 **1K 原始尺寸** 或 **2K / 4K 高清重塑** 下载（可用规格取决于当前账号权限）。三个渠道相互独立，不因单次失败自动互换。详情见 [Flow 生图说明](references/flow.md)。
 
 ## 环境准备
 

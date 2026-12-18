@@ -21,7 +21,9 @@ test('Image policy rejects other models, 1K and unspecified ratios',()=>{
   const good={model:IMAGE_MODEL,resolution:'2K',aspectRatio:'16:9'};
   assert.deepEqual(validateImageSettings(good),good);
   assert.equal(validateImageSettings({...good,resolution:'4K'}).resolution,'4K');
-  assert.throws(()=>validateImageSettings({...good,model:'gemini-3-pro-image'}),/2.1/);
+  assert.equal(validateImageSettings({...good,resolution:'8K'}).resolution,'8K');
+  assert.throws(()=>validateImageSettings({...good,model:'gemini-3-pro-image'}),/Nano Banana 3/);
+  assert.throws(()=>validateImageSettings({...good,model:'gemini-nano-banana-2.1'}),/Nano Banana 3/);
   assert.throws(()=>validateImageSettings({...good,resolution:'1K'}),/2K/);
   assert.throws(()=>validateImageSettings({...good,aspectRatio:'Auto'}),/比例/);
   assert.equal(taskRoute('image',{model:IMAGE_MODEL}).model,IMAGE_MODEL);
@@ -32,7 +34,7 @@ test('Flow is an explicit image channel and preserves existing defaults',()=>{
   assert.equal(browserEntry('flow').url,'https://flow.google.com/');
   const route=taskRoute('image',{provider:'flow',model:IMAGE_MODEL});
   assert.equal(route.model,IMAGE_MODEL);
-  assert.equal(route.modelLabel,'Nano Banana 2.1');
+  assert.equal(route.modelLabel,'Nano Banana 3');
   assert.equal(route.count,2);
   assert.deepEqual(route.aspectRatios,['16:9','4:3','1:1','3:4','9:16']);
   assert.equal(Object.hasOwn(route,'thinking'),false);
@@ -41,7 +43,8 @@ test('Flow is an explicit image channel and preserves existing defaults',()=>{
   assert.equal(taskRoute('image',{model:IMAGE_MODEL}).provider,'aistudio');
   assert.equal(taskRoute('design').provider,'aistudio');
   assert.throws(()=>taskRoute('code',{provider:'flow'}),/图片任务/);
-  assert.throws(()=>taskRoute('image',{provider:'flow',model:'Nano Banana Pro'}),/Nano Banana 2\.1/);
+  assert.throws(()=>taskRoute('image',{provider:'flow',model:'Nano Banana Pro'}),/Nano Banana 3/);
+  assert.throws(()=>taskRoute('image',{provider:'flow',model:'Nano Banana 2.1'}),/Nano Banana 3/);
 });
 
 test('OpenAI / Codex Image API is the temporary default image channel with 2K fast model',()=>{
@@ -109,7 +112,7 @@ test('Flow enforces the five observed ratios and user-selected batch limits',()=
   assert.equal(validateFlowImageSettings(good).count,2);
   for(const count of [0,1,5,2.5,'2',null])assert.throws(()=>validateFlowImageSettings({...good,count}),/每批/);
   for(const aspectRatio of ['Auto','2:3','4:5','21:9',undefined])assert.throws(()=>validateFlowImageSettings({...good,aspectRatio}),/五种比例/);
-  for(const model of ['Nano Banana Pro','Nano Banana 2 Lite',undefined])assert.throws(()=>validateFlowImageSettings({...good,model}),/2\.1/);
+  for(const model of ['Nano Banana Pro','Nano Banana 2 Lite','Nano Banana 2.1','gemini-nano-banana-2.1',undefined])assert.throws(()=>validateFlowImageSettings({...good,model}),/Nano Banana 3/);
   assert.throws(()=>validateFlowImageSettings({...good,resolution:'2K'}),/高清重塑/);
   assert.throws(()=>validateFlowImageSettings({...good,thinking:'High'}),/控件/);
   // A ratio unavailable in Flow must remain valid in the existing AI Studio channel.
@@ -122,7 +125,10 @@ test('Visible option matching handles observed translation without guessing an u
   assert.throws(()=>optionIndex(['Minimal','Medium'],'High'),/换值/);
 });
 test('Canonical image label does not accept similarly named image models',()=>{
-  assert.equal(modelIdFromLabel('Nano Banana 2.1\n双子座纳米香蕉 2.1'),IMAGE_MODEL);
+  assert.equal(modelIdFromLabel('Nano Banana 3\ngemini-nano-banana-3'),IMAGE_MODEL);
+  assert.equal(modelIdFromLabel('Nano Banana 3\n双子座纳米香蕉 3'),IMAGE_MODEL);
+  assert.equal(modelIdFromLabel('Nano Banana 2.1\ngemini-nano-banana-2.1'),null);
+  assert.equal(modelIdFromLabel('Nano Banana 2.1\n双子座纳米香蕉 2.1'),null);
   assert.equal(modelIdFromLabel('Nano Banana 2 Lite'),null);
   assert.equal(modelIdFromLabel('Nano Banana Pro'),null);
   assert.equal(modelIdFromLabel('Gemini 3.1 Pro 预览'),'gemini-3.1-pro-preview');

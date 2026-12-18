@@ -1,6 +1,6 @@
 # OpenAI / Codex 生图 API（临时默认渠道）
 
-使用 OpenAI Platform API 额度作为 `lsf-ai-agent` 的**临时默认生图与改图渠道**。保留 AI Studio 与 Google Flow（`Nano Banana 2.1`）作为显式可选渠道；想切回网页渠道时，将 `scripts/browser_policy.mjs` 的 `DEFAULT_IMAGE_PROVIDER` 改回 `'aistudio'` 即可恢复。
+使用 OpenAI Platform API 额度作为 `lsf-ai-agent` 的**临时默认生图与改图渠道**。保留 AI Studio 与 Google Flow（`Nano Banana 3`）作为显式可选渠道；想切回网页渠道时，将 `scripts/browser_policy.mjs` 的 `DEFAULT_IMAGE_PROVIDER` 改回 `'aistudio'` 即可恢复。
 
 ## 依赖、接口与凭据
 

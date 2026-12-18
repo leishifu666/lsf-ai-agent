@@ -72,11 +72,11 @@ export const AISTUDIO_MODELS = Object.freeze({
   hydrogen: 'gemini-4-hydrogen',
   neon: 'gemini-4-neon-xhigh',
 });
-export const IMAGE_MODEL = 'gemini-nano-banana-2.1';
-export const IMAGE_SIZES = Object.freeze(['2K', '4K']);
+export const IMAGE_MODEL = 'gemini-nano-banana-3';
+export const IMAGE_SIZES = Object.freeze(['2K', '4K', '8K']);
 export const IMAGE_RATIOS = Object.freeze(['1:1', '9:16', '16:9', '3:4', '4:3', '3:2', '2:3', '5:4', '4:5', '21:9', '4:1', '1:4', '8:1', '1:8']);
 // Flow exposes a display label, not AI Studio's model-ID selector.
-export const FLOW_IMAGE_MODEL_LABEL = 'Nano Banana 2.1';
+export const FLOW_IMAGE_MODEL_LABEL = 'Nano Banana 3';
 export const FLOW_IMAGE_RATIOS = Object.freeze(['16:9', '4:3', '1:1', '3:4', '9:16']);
 export const FLOW_IMAGE_COUNTS = Object.freeze([2, 3, 4]);
 // OpenAI / Codex Image API (temporary default using the user's $100 API credit; switch back to 'aistudio' anytime).
@@ -159,7 +159,7 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
   if (!selected && task === 'image' && normalizedModel === IMAGE_MODEL) selected = 'aistudio';
   selected ||= defaults[task];
   if (task === 'image' && !['openai_image', 'aistudio', 'flow'].includes(selected)) {
-    throw new Error('生图仅支持 OpenAI / Codex API（GPT Image 2.6）、AI Studio 或 Flow 的 Nano Banana 2.1');
+    throw new Error('生图仅支持 OpenAI / Codex API（GPT Image 2.6）、AI Studio 或 Flow 的 Nano Banana 3');
   }
   if (selected === 'openai_image') {
     if (task !== 'image') throw new Error('OpenAI 生图 API 仅用于图片任务');
@@ -183,7 +183,7 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
     };
   }
   if (task === 'image' && normalizedModel && normalizedModel !== IMAGE_MODEL) {
-    throw new Error('AI Studio / Flow 生图仅支持 Nano Banana 2.1');
+    throw new Error('AI Studio / Flow 生图仅支持 Nano Banana 3');
   }
   if (['video', 'motion'].includes(task) && selected !== 'hark') {
     throw new Error('代码视频和强动效的委派入口为 Hark');
@@ -265,14 +265,14 @@ export function validateDeepSeekSettings({thinking,search}) {
 }
 
 export function validateImageSettings({model, resolution, aspectRatio}) {
-  if (model !== IMAGE_MODEL) throw new Error('AI Studio 生图只允许 Nano Banana 2.1');
-  if (!IMAGE_SIZES.includes(resolution)) throw new Error('AI Studio 生图分辨率只允许 2K 或 4K');
+  if (model !== IMAGE_MODEL) throw new Error('AI Studio 生图只允许 Nano Banana 3');
+  if (!IMAGE_SIZES.includes(resolution)) throw new Error('AI Studio 生图分辨率只允许 2K、4K 或 8K');
   if (!IMAGE_RATIOS.includes(aspectRatio)) throw new Error('生图必须明确选择已核对的比例，不使用 Auto');
   return {model, resolution, aspectRatio};
 }
 
 export function validateFlowImageSettings({model, aspectRatio, count = 2, resolution, thinking}) {
-  if (model !== IMAGE_MODEL) throw new Error('Flow 生图只允许 Nano Banana 2.1');
+  if (model !== IMAGE_MODEL) throw new Error('Flow 生图只允许 Nano Banana 3');
   if (!FLOW_IMAGE_RATIOS.includes(aspectRatio)) throw new Error('Flow 必须从五种比例中明确选择：16:9、4:3、1:1、3:4、9:16');
   if (!FLOW_IMAGE_COUNTS.includes(count)) throw new Error('Flow 按用户要求每批只允许 2、3 或 4 张');
   if (resolution !== undefined || thinking !== undefined) throw new Error('Flow 当前没有生成分辨率或思考等级控件；2K/4K 是下载高清重塑选项');
@@ -348,7 +348,7 @@ export function modelIdFromLabel(label = '') {
   if (shownId) return [...Object.values(AISTUDIO_MODELS), IMAGE_MODEL].includes(shownId) ? shownId : null;
   const normalized = (lines[0] || '').replace(/双子座/g, 'Gemini').replace(/预览/g, 'Preview').replace(/\s+/g, '').toLowerCase();
   return ({
-    'nanobanana2.1': IMAGE_MODEL,
+    'nanobanana3': IMAGE_MODEL,
     'gemini3.1propreview': AISTUDIO_MODELS.pro,
     'gemini4neonxhigh': AISTUDIO_MODELS.neon,
     'gemini4neonextrahigh': AISTUDIO_MODELS.neon,
