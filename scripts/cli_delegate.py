@@ -131,7 +131,7 @@ NATIVE_MODELS_COMMANDS: dict[str, tuple[str, ...]] = {
 NO_MODEL_LIST_HINTS = {
     "codex": (
         "Codex CLI has no non-interactive 'models' subcommand. Pass an exact model ID with --model "
-        "(e.g. gpt-6.2-sol, gpt-6.2-astra, gpt-6-luna); check '/model' in interactive codex or the official docs."
+        "(e.g. gpt-6.3-astra, gpt-6-luna); check '/model' in interactive codex or the official docs."
     ),
 }
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[a-zA-Z]")
@@ -559,7 +559,7 @@ def apply_role(config: dict[str, Any], assignment: str) -> list[str]:
     """Save ROLE[@host]=<spec|host|hark|ask>; spec supports runner[:model][@effort]. Returns warnings."""
     if "=" not in assignment:
         raise DelegateError(
-            "--set-role expects ROLE[@host]=<runner[:model][@effort]|host|hark|ask>, e.g. review=codex:gpt-6.2-sol@xhigh"
+            "--set-role expects ROLE[@host]=<runner[:model][@effort]|host|hark|ask>, e.g. review=codex:gpt-6.3-astra@max"
         )
     role_raw, value_raw = assignment.split("=", 1)
     host_key: str | None = None

@@ -13,11 +13,11 @@
 | 任务 | 渠道 | 模型与设置 |
 |---|---|---|
 | 文案、文档与评审 | Antigravity CLI（默认）<br>Hark（点名 Claude） | Gemini 4 Hydrogen / High，额度用完切 AI Studio Hydrogen / High<br>Claude Opus 5.5 |
-| 日常改代码、编码落地与修复（主力执行手） | Codex CLI（主力执行手）<br>DeepSeek（网页可选）<br>OpenCode CLI（显式指定） | `gpt-6.2-sol` / `xhigh`，平时听从其他架构/评审模型指挥去改代码干活，也承担独立代码审查（`review`）<br>DeepSeek 须同时开启深度思考和智能搜索<br>OpenCode 按 `--model <provider/model>` 经 `scripts/cli_delegate.py` 调用 |
+| 日常改代码、编码落地与修复（主力执行手） | Codex CLI（主力执行手）<br>DeepSeek（网页可选）<br>OpenCode CLI（显式指定） | `gpt-6.3-astra` / `max`（性价比优先），平时听从其他架构/评审模型指挥去改代码干活，也承担独立代码审查（`review`）<br>DeepSeek 须同时开启深度思考和智能搜索<br>OpenCode 按 `--model <provider/model>` 经 `scripts/cli_delegate.py` 调用 |
 | 评审、复杂架构设计与复杂编程方案 | Antigravity CLI | `gemini-4-neon-xhigh`（Extra High），已移除 Argon 兜底，[额度用尽时顺延切 AI Studio `gemini-4-neon-xhigh` → Hark Claude Opus 5.5](references/antigravity.md#额度用尽时) |
-| 复杂架构设计、技术方案权衡和 3D 建模方案 | Codex CLI（点名 GPT） | `gpt-6.2-astra` / `ultra` |
+| 复杂架构设计、技术方案权衡和 3D 建模方案 | Codex CLI（点名 GPT） | `gpt-6.3-astra` / `ultra` |
 | 批量抽取字段、分类和固定格式整理 | Codex CLI（默认） | `gpt-6-luna` / `low` |
-| 工程角色委派（审查 / 挑刺 / 双路会诊 / 契约实现） | `scripts/cli_delegate.py --role` | `implement`=`gpt-6.2-sol@xhigh`；`review`=`gpt-6.2-sol@xhigh`（只读独立会话）；`critique`=按当前宿主交叉（Codex→`gemini-4-neon-xhigh`，Antigravity→`gpt-6.2-astra@ultra`）；`diagnose`=`gpt-6.2-astra@ultra` + `gemini-4-neon-xhigh`，详见 [本机 CLI 统一调度](references/cli-delegate.md) |
+| 工程角色委派（审查 / 挑刺 / 双路会诊 / 契约实现） | `scripts/cli_delegate.py --role` | `implement`=`gpt-6.3-astra@max`；`review`=`gpt-6.3-astra@max`（只读独立会话）；`critique`=按当前宿主交叉（Codex→`gemini-4-neon-xhigh`，Antigravity→`gpt-6.3-astra@ultra`）；`diagnose`=`gpt-6.3-astra@ultra` + `gemini-4-neon-xhigh`，详见 [本机 CLI 统一调度](references/cli-delegate.md) |
 | 代码视频和强动效 | Hark | Claude Opus 5.5，[新项目优先，普通聊天兜底](references/hark.md) |
 | 前端审美与视觉设计 | AI Studio 或 Hark | Gemini 3.1 Pro / High 或 Claude Opus 5.5 |
 | 生图和图片编辑 | OpenAI / Codex API（临时默认）<br>AI Studio（可选）<br>Google Flow（可选） | OpenAI API：`scripts/openai_image.py`，默认快速模型 `gpt-image-2.6-flare`、2K、`high` 质量，高精度可选 `gpt-image-2.6-sunburst`，[使用说明](references/openai-image.md)<br>AI Studio：Nano Banana 2.1，支持原生 2K / 4K 和 14 种比例<br>Flow：同型号，每次出 2–4 张、5 种常用比例与 2K / 4K 高清重塑下载，[使用说明](references/flow.md) |
@@ -66,7 +66,7 @@ Codex 也可以放在 `$HOME/.codex/skills/lsf-ai-agent`。本地如果已经改
 
 ```text
 使用 $lsf-ai-agent，让 Gemini 4 Neon 给出当前项目的重构方案。
-使用 $lsf-ai-agent，让 Codex CLI 用 Sol 排查这次回归，用 Astra 给出复杂架构方案。
+使用 $lsf-ai-agent，让 Codex CLI 用 Astra Max 排查这次回归，用 Astra Ultra 给出复杂架构方案。
 使用 $lsf-ai-agent，这次我复制粘贴中转，请给我一份完整的 Gemini 交接提示。
 使用 $lsf-ai-agent，用默认 OpenAI API（gpt-image-2.6-flare）生成 16:9、2K 的图片。
 使用 $lsf-ai-agent，在 AI Studio 生成 16:9、2K 的图片。

@@ -1,20 +1,20 @@
 # Codex CLI / GPT
 
-点名 GPT、Astra、Sol、Luna 或 Codex CLI 时，以及处理分配给 Luna 的批量整理任务时，用 PATH 上已有的 `codex`。用 `codex login status` 核对 ChatGPT 登录态。需要重新确认型号时用交互会话的 `/model`，或本机 `codex app-server` 的 `model/list`。型号和档位以本机返回为准。
+点名 GPT、Astra、Luna 或 Codex CLI 时，以及处理分配给 Luna 的批量整理任务时，用 PATH 上已有的 `codex`。用 `codex login status` 核对 ChatGPT 登录态。需要重新确认型号时用交互会话的 `/model`，或本机 `codex app-server` 的 `model/list`。型号和档位以本机返回为准。
 
 ## 按任务选型号
 
 | 任务 | 型号 ID | 推理档位 |
 |---|---|---|
-| 日常写代码/改代码落地（听从其他 AI Agent 指挥干活）、前端实现、独立代码审查（`review`）、修 Bug 与疑难跟进 | `gpt-6.2-sol` | 极高 `xhigh` |
-| 复杂架构、跨模块设计、技术方案权衡、3D 建模方案、Antigravity 宿主方案挑刺（`critique`）与双路会诊（`diagnose`） | `gpt-6.2-astra` | 超高 `ultra` |
+| 日常写代码/改代码落地（听从其他 AI Agent 指挥干活）、前端实现、独立代码审查（`review`）、修 Bug 与疑难跟进 | `gpt-6.3-astra` | 高性价比档 `max` |
+| 复杂架构、跨模块设计、技术方案权衡、3D 建模方案、Antigravity 宿主方案挑刺（`critique`）与双路会诊（`diagnose`） | `gpt-6.3-astra` | 超高 `ultra` |
 | 批量抽取字段、分类和固定格式整理 | `gpt-6-luna` | 低 `low` |
 
-定架构和 3D 方案用 Astra（`ultra`），后续编码落地、日常修改和独立审查由 Sol（`xhigh`）承接。文案和文档的撰写、改写与评审交给 Gemini 或 Claude。Codex 的技术意见可作为文档写作的输入。GPT-6.1 Sol 仅保留为点名时的编码对照选项。
+定架构和 3D 方案用 GPT-6.3 Astra（`ultra`），后续编码落地、日常修改和独立审查由 GPT-6.3 Astra（`max`）承接（性价比更强）。文案和文档的撰写、改写与评审交给 Gemini 或 Claude。Codex 的技术意见可作为文档写作的输入。除 `gpt-6-luna` 保留外，其余 Codex GPT 型号统一升级为 `gpt-6.3-astra`。
 
 用户点名的已配置型号及其支持的推理档位优先。额度用尽或型号不可用时说明当前状态，保留用户指定的型号和渠道。为 GPT 提供参考图时，可用 `--image <文件>` 传入本轮授权的图片。图像生成沿用主技能的图片渠道。 [Codex 模型指南](https://learn.chatgpt.com/docs/models?surface=cli)
 
-X 上的早期反馈有分歧。Artificial Analysis 在最高推理档的 Codex 编程专项中测得 6.2 Astra 和上一代 Astra 持平，6.2 Sol 比 6.1 Sol 低 3 分。它对 6.2 Astra 的交互式 3D 测试评价较高。Theo 的早测也认可 Astra 的代码审查与 3D 能力，同时报告长任务中出现干扰性追问。这些结果适合指导对照测试，具体仓库仍以本地审查和验证为准。[Artificial Analysis 编程结果](https://x.com/ArtificialAnlys/status/2122750637041693183) · [Artificial Analysis 综合结果](https://x.com/ArtificialAnlys/status/2122750634210529569) · [Theo 早测](https://x.com/theo/status/2122760447103484410)
+`gpt-6.3-astra` 在本机统一承接原 GPT-6.2 Astra（`ultra`）与原 GPT-6.2 Sol（`xhigh` → 改用 `max`）的任务分工；具体仓库仍以本地审查和验证为准。
 
 ## 推荐调用（经统一 CLI 包装器 `scripts/cli_delegate.py`）
 

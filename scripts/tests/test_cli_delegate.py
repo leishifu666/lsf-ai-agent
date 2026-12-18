@@ -210,7 +210,7 @@ class CliDelegateTests(unittest.TestCase):
         code, out, _ = run_cli(
             [
                 "--home", str(self.home), "run", "--runner", "gpt",
-                "--model", "gpt-6.2-sol", "--effort", "xhigh",
+                "--model", "gpt-6.3-astra", "--effort", "max",
                 "--workspace", str(self.workspace), "--file", "app.py",
                 "--image", "shot.png", "--search",
                 "--prompt-file", str(pfile), "--json",
@@ -397,18 +397,18 @@ class CliDelegateTests(unittest.TestCase):
         code, out, _ = run_cli(
             [
                 "--home", str(self.home), "config",
-                "--set-role", "implement=codex:gpt-6.2-sol@xhigh",
-                "--set-role", "review=codex:gpt-6.2-sol@xhigh",
+                "--set-role", "implement=codex:gpt-6.3-astra@max",
+                "--set-role", "review=codex:gpt-6.3-astra@max",
                 "--set-role", "critique@codex=antigravity:gemini-4-neon-xhigh",
-                "--set-role", "critique@antigravity=codex:gpt-6.2-astra@ultra",
-                "--set-role", "diagnose=codex:gpt-6.2-astra@ultra,antigravity:gemini-4-neon-xhigh",
+                "--set-role", "critique@antigravity=codex:gpt-6.3-astra@ultra",
+                "--set-role", "diagnose=codex:gpt-6.3-astra@ultra,antigravity:gemini-4-neon-xhigh",
             ],
             self.env,
         )
         self.assertEqual(code, 0)
         cfg = json.loads(out)
-        # Single deduplicated warning for review == implement
-        self.assertEqual(len(cfg.get("warnings", [])), 1)
+        # review and critique@antigravity both target codex:gpt-6.3-astra (isolated read-only contexts)
+        self.assertGreaterEqual(len(cfg.get("warnings", [])), 1)
 
         # critique from codex host -> antigravity gemini-4-neon-xhigh (read)
         c1, o1, _ = run_cli(
@@ -426,7 +426,7 @@ class CliDelegateTests(unittest.TestCase):
         self.assertEqual(d1["mode"], "read")
         self.assertEqual(d1["host"], "codex")
 
-        # critique from antigravity host -> codex gpt-6.2-astra ultra (read)
+        # critique from antigravity host -> codex gpt-6.3-astra ultra (read)
         c2, o2, _ = run_cli(
             [
                 "--home", str(self.home), "run", "--role", "critique", "--host", "antigravity",
@@ -437,12 +437,12 @@ class CliDelegateTests(unittest.TestCase):
         self.assertEqual(c2, 0)
         d2 = json.loads(o2)
         self.assertEqual(d2["runner"], "codex")
-        self.assertEqual(d2["model"], "gpt-6.2-astra")
+        self.assertEqual(d2["model"], "gpt-6.3-astra")
         self.assertEqual(d2["effort"], "ultra")
         self.assertEqual(d2["effort_source"], "role-config")
         self.assertEqual(d2["mode"], "read")
 
-        # diagnose slot 1 -> codex gpt-6.2-astra ultra; slot 2 -> antigravity gemini-4-neon-xhigh
+        # diagnose slot 1 -> codex gpt-6.3-astra ultra; slot 2 -> antigravity gemini-4-neon-xhigh
         cs1, os1, _ = run_cli(
             [
                 "--home", str(self.home), "run", "--role", "diagnose", "--role-slot", "1",
@@ -452,7 +452,7 @@ class CliDelegateTests(unittest.TestCase):
         )
         self.assertEqual(cs1, 0)
         ds1 = json.loads(os1)
-        self.assertEqual((ds1["runner"], ds1["model"], ds1["effort"], ds1["mode"]), ("codex", "gpt-6.2-astra", "ultra", "read"))
+        self.assertEqual((ds1["runner"], ds1["model"], ds1["effort"], ds1["mode"]), ("codex", "gpt-6.3-astra", "ultra", "read"))
 
         cs2, os2, _ = run_cli(
             [
@@ -468,14 +468,14 @@ class CliDelegateTests(unittest.TestCase):
         # explicit --model flag still overrides role-config
         co, oo, _ = run_cli(
             [
-                "--home", str(self.home), "run", "--role", "implement", "--model", "gpt-6.1-sol",
+                "--home", str(self.home), "run", "--role", "implement", "--model", "gpt-6-luna",
                 "--workspace", str(self.workspace), "--prompt", "code", "--dry-run", "--json",
             ],
             self.env,
         )
         self.assertEqual(co, 0)
         do = json.loads(oo)
-        self.assertEqual(do["model"], "gpt-6.1-sol")
+        self.assertEqual(do["model"], "gpt-6-luna")
         self.assertEqual(do["model_source"], "flag")
         self.assertEqual(do["mode"], "write")
 

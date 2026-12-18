@@ -160,9 +160,11 @@ test('User task routing separates visual design, implementation and copywriting'
   assert.equal(taskRoute('design').model,'gemini-3.1-pro-preview');
   assert.equal(taskRoute('frontend').provider,'deepseek');
   assert.equal(taskRoute('code').provider,'codex');
-  assert.equal(taskRoute('code').model,'gpt-6.2-sol');
+  assert.equal(taskRoute('code').model,'gpt-6.3-astra');
+  assert.equal(taskRoute('code').thinking,'max');
   assert.equal(taskRoute('review').provider,'codex');
-  assert.equal(taskRoute('review').model,'gpt-6.2-sol');
+  assert.equal(taskRoute('review').model,'gpt-6.3-astra');
+  assert.equal(taskRoute('review').thinking,'max');
   for (const task of ['copywriting','copy_review','document']) {
     assert.deepEqual(taskRoute(task), {
       provider: 'antigravity', model: 'gemini-4-hydrogen-high', thinking: 'High',
@@ -181,32 +183,36 @@ test('User task routing separates visual design, implementation and copywriting'
   assert.equal(zhipu.search,'verify_switch_when_needed');
 });
 
-test('Codex uses Sol xhigh for implementation/review, Astra ultra for architecture/3D, and Luna low for extraction',()=>{
+test('Codex uses Astra max for implementation/review, Astra ultra for architecture/3D, and Luna low for extraction',()=>{
   for (const task of ['chat','code','frontend','complex','review']) {
     assert.deepEqual(taskRoute(task,{provider:'codex'}),{
-      provider:'codex', model:'gpt-6.2-sol', thinking:'xhigh',
+      provider:'codex', model:'gpt-6.3-astra', thinking:'max',
     });
   }
   for (const task of ['design','architecture']) {
     assert.deepEqual(taskRoute(task,{provider:'codex'}),{
-      provider:'codex', model:'gpt-6.2-astra', thinking:'ultra',
+      provider:'codex', model:'gpt-6.3-astra', thinking:'ultra',
     });
   }
   assert.deepEqual(taskRoute('extraction'),{
     provider:'codex', model:'gpt-6-luna', thinking:'low',
   });
-  assert.equal(taskRoute('code',{model:'gpt-6.1-sol'}).model,'gpt-6.1-sol');
-  assert.throws(()=>taskRoute('image',{model:'gpt-6.2-astra'}),/生图/);
+  assert.deepEqual(taskRoute('code',{model:'gpt-6-luna'}),{
+    provider:'codex', model:'gpt-6-luna', thinking:'low',
+  });
+  assert.throws(()=>taskRoute('code',{model:'gpt-6.2-sol'}),/型号/);
+  assert.throws(()=>taskRoute('code',{model:'gpt-6.1-sol'}),/型号/);
+  assert.throws(()=>taskRoute('image',{model:'gpt-6.3-astra'}),/生图/);
   assert.throws(()=>taskRoute('motion',{provider:'codex'}),/Hark/);
   assert.throws(()=>taskRoute('code',{provider:'codex',model:'unknown'}),/型号/);
-  assert.throws(()=>taskRoute('code',{provider:'hark',model:'gpt-6.2-sol'}),/型号/);
+  assert.throws(()=>taskRoute('code',{provider:'hark',model:'gpt-6.3-astra'}),/型号/);
 });
 
 test('Copywriting, copy review, and document routes accept Gemini or Claude',()=>{
   for (const task of ['copywriting','copy_review','document']) {
     assert.equal(taskRoute(task,{provider:'aistudio'}).provider,'aistudio');
     assert.equal(taskRoute(task,{model:HARK_MODEL}).provider,'hark');
-    assert.throws(()=>taskRoute(task,{model:'gpt-6.2-sol'}),/Gemini 或 Claude/);
+    assert.throws(()=>taskRoute(task,{model:'gpt-6.3-astra'}),/Gemini 或 Claude/);
     assert.throws(()=>taskRoute(task,{provider:'codex'}),/Gemini 或 Claude/);
     assert.throws(()=>taskRoute(task,{provider:'zhipu'}),/Gemini 或 Claude/);
   }
@@ -301,18 +307,21 @@ test('OpenCode CLI is supported explicitly and delegate roles keep expected mode
   });
   assert.deepEqual(critiqueRoute('antigravity'),{
     provider:'codex',
-    model:'gpt-6.2-astra',
+    model:'gpt-6.3-astra',
     thinking:'ultra',
   });
   assert.throws(()=>critiqueRoute('unknown'),/交叉路由/);
   assert.equal(DELEGATE_ROLES.implement.mode,'write');
-  assert.equal(DELEGATE_ROLES.implement.model,'gpt-6.2-sol');
+  assert.equal(DELEGATE_ROLES.implement.model,'gpt-6.3-astra');
+  assert.equal(DELEGATE_ROLES.implement.effort,'max');
   assert.equal(DELEGATE_ROLES.review.mode,'read');
-  assert.equal(DELEGATE_ROLES.review.model,'gpt-6.2-sol');
+  assert.equal(DELEGATE_ROLES.review.model,'gpt-6.3-astra');
+  assert.equal(DELEGATE_ROLES.review.effort,'max');
   assert.equal(DELEGATE_ROLES.critique.byHost.codex.model,'gemini-4-neon-xhigh');
-  assert.equal(DELEGATE_ROLES.critique.byHost.antigravity.model,'gpt-6.2-astra');
+  assert.equal(DELEGATE_ROLES.critique.byHost.antigravity.model,'gpt-6.3-astra');
   assert.equal(DELEGATE_ROLES.critique.byHost.antigravity.effort,'ultra');
   assert.equal(DELEGATE_ROLES.diagnose.slots,2);
+  assert.equal(DELEGATE_ROLES.diagnose.targets[0].model,'gpt-6.3-astra');
   assert.equal(DELEGATE_ROLES.diagnose.targets[0].effort,'ultra');
   assert.equal(DELEGATE_ROLES.diagnose.targets[1].model,'gemini-4-neon-xhigh');
 });

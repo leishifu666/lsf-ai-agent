@@ -18,11 +18,11 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 | 代码驱动视频、强动效短片、动态视觉与创意动画 | **Hark / Claude Opus 5.5（站点默认）** | 新对话优先从 `https://hark.com/projects/new` 新建项目；项目无法提交时改用同一 Hark 的普通聊天；直接使用默认模型，见 [Hark](references/hark.md) |
 | 视觉方向、前端审美、版式与设计审查 | **AI Studio / Gemini 3.1 Pro，High**，或 **Hark / Claude Opus 5.5** | 未指定时用 AI Studio；点名 Claude / Opus / Hark 时走 Hark；可明确选择 Kimi K3 / 极致 |
 | 文案、标题、UX 文本、改写、文案评审与文档写作、编辑 | **Antigravity CLI / Gemini 4 Hydrogen，High** | 点名 Claude 时用 **Hark / Claude Opus 5.5**。CLI 的 Hydrogen 额度用尽时切到 **AI Studio / Gemini 4 Hydrogen，High** |
-| 前端实现、UI/CSS、响应式与交互代码 | DeepSeek 或 **Codex CLI / GPT-6.2 Sol（`xhigh`）** | 网页选 DeepSeek 时须同时开启深度思考和智能搜索；项目内直接落地改代码由 GPT-6.2 Sol 听从架构/评审模型指挥执行；点名 Claude 走 Hark，点名 OpenCode 走 OpenCode CLI，可选 Kimi K3 / 极致 |
-| 复杂编程方案、架构设计、评审与疑难工程分析 | **Antigravity CLI / Gemini 4 Neon Extra High（`gemini-4-neon-xhigh`）** | 主要承担评审、复杂架构设计与复杂编程方案；Neon 额度用尽时兜底切 **AI Studio / `gemini-4-neon-xhigh`（Extra High）** → **Hark / Claude Opus 5.5**（已移除 Argon 兜底）。点名 GPT 复杂架构/3D 走 **Codex CLI / GPT-6.2 Astra（`ultra`）**；点名 Claude 走 Hark |
-| 日常代码修改、后端实现与根因修复落地（执行手） | **Codex CLI / GPT-6.2 Sol（`xhigh`）** | 平时主要的代码修改执行手，承接并听从 Gemini 4 Neon Extra High、GPT-6.2 Astra Ultra、Hark Claude Opus 5.5 等模型的方案指挥落地改代码；点名 DeepSeek 时仍须同时开启深度思考和智能搜索；点名 OpenCode 走 OpenCode CLI |
+| 前端实现、UI/CSS、响应式与交互代码 | DeepSeek 或 **Codex CLI / GPT-6.3 Astra（`max`）** | 网页选 DeepSeek 时须同时开启深度思考和智能搜索；项目内直接落地改代码由 GPT-6.3 Astra（`max`）听从架构/评审模型指挥执行；点名 Claude 走 Hark，点名 OpenCode 走 OpenCode CLI，可选 Kimi K3 / 极致 |
+| 复杂编程方案、架构设计、评审与疑难工程分析 | **Antigravity CLI / Gemini 4 Neon Extra High（`gemini-4-neon-xhigh`）** | 主要承担评审、复杂架构设计与复杂编程方案；Neon 额度用尽时兜底切 **AI Studio / `gemini-4-neon-xhigh`（Extra High）** → **Hark / Claude Opus 5.5**（已移除 Argon 兜底）。点名 GPT 复杂架构/3D 走 **Codex CLI / GPT-6.3 Astra（`ultra`）**；点名 Claude 走 Hark |
+| 日常代码修改、后端实现与根因修复落地（执行手） | **Codex CLI / GPT-6.3 Astra（`max`）** | 平时主要的代码修改执行手（性价比优先），承接并听从 Gemini 4 Neon Extra High、GPT-6.3 Astra Ultra、Hark Claude Opus 5.5 等模型的方案指挥落地改代码；点名 DeepSeek 时仍须同时开启深度思考和智能搜索；点名 OpenCode 走 OpenCode CLI |
 | 批量字段抽取、分类、固定格式整理 | **Codex CLI / GPT-6 Luna，low** | 适用于已有材料和明确输出规则的任务 |
-| 工程角色委派（代码审查 / 方案挑刺 / 双路会诊 / 契约实现） | `scripts/cli_delegate.py run --role <角色>` | 已按用户分工固化：`implement`=`gpt-6.2-sol@xhigh`，`review`=`gpt-6.2-sol@xhigh`（只读独立会话），`critique`=按当前宿主交叉（Codex 宿主→`gemini-4-neon-xhigh`，Antigravity 宿主→`gpt-6.2-astra@ultra`），`diagnose`=`gpt-6.2-astra@ultra` + `gemini-4-neon-xhigh` |
+| 工程角色委派（代码审查 / 方案挑刺 / 双路会诊 / 契约实现） | `scripts/cli_delegate.py run --role <角色>` | 已按用户分工固化：`implement`=`gpt-6.3-astra@max`，`review`=`gpt-6.3-astra@max`（只读独立会话），`critique`=按当前宿主交叉（Codex 宿主→`gemini-4-neon-xhigh`，Antigravity 宿主→`gpt-6.3-astra@ultra`），`diagnose`=`gpt-6.3-astra@ultra` + `gemini-4-neon-xhigh` |
 | 普通问答 | 当前已选产品；未指定时 DeepSeek | 使用 DeepSeek 时仍须同时开启两项；明确使用 Gemini 时用 Antigravity CLI 的 Hydrogen / High |
 | 明确选择智谱的问答或综合分析 | GLM-5.3 / 极致 | 按任务核对联网模式开关及真实检索引用；GLM-Flash 为可选型号，不自动降级 |
 | 图片生成、图片编辑 | **OpenAI / Codex Image API（临时默认）：`gpt-image-2.6-flare`，2K** | 走 `scripts/openai_image.py`（使用用户 \$100 API 额度）；高精度可选 `gpt-image-2.6-sunburst`，详见 [OpenAI 生图 API](references/openai-image.md)。显式指定时可切 AI Studio（Nano Banana 2.1，2K/4K、默认 High）或 Google Flow（每批 2–4 张，见 [Flow](references/flow.md)） |
@@ -34,8 +34,8 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 本机 CLI 委派优先统一通过 `scripts/cli_delegate.py` 执行（详参 [本机 CLI 统一调度](references/cli-delegate.md)），自动处理只读/写入权限、运行产物落盘（`~/.lsf-ai-agent/cli-delegate/runs/`）与 `--session` 会话续接：
 
 - **Codex CLI（`codex`）**：
-  - **GPT-6.2 Sol / 极高（`xhigh`）**：平时主力**写代码/改代码干活的执行手**，听从 Gemini 4 Neon Extra High、GPT-6.2 Astra Ultra、Hark Claude Opus 5.5 等其他 AI Agent 的方案与指挥落地修改，也承担独立只读代码审查（`review`）与常规修 Bug/疑难跟进。
-  - **GPT-6.2 Astra / `ultra`**：复杂架构设计、技术方案权衡、3D 建模方案，以及 Antigravity 宿主下的方案挑刺（`critique`）和双路会诊（`diagnose`）；实施阶段交回 Sol 承接。
+  - **GPT-6.3 Astra / `max`**：平时主力**写代码/改代码干活的执行手**（性价比强），听从 Gemini 4 Neon Extra High、GPT-6.3 Astra Ultra、Hark Claude Opus 5.5 等其他 AI Agent 的方案与指挥落地修改，也承担独立只读代码审查（`review`）与常规修 Bug/疑难跟进。
+  - **GPT-6.3 Astra / `ultra`**：复杂架构设计、技术方案权衡、3D 建模方案，以及 Antigravity 宿主下的方案挑刺（`critique`）和双路会诊（`diagnose`）；实施阶段交回 `gpt-6.3-astra`（`max`）承接。
   - **GPT-6 Luna / 低（`low`）**：批量抽取字段、分类和固定格式整理。
   - 选型、图片附件（`--image`）与联网核验见 [Codex CLI](references/codex-cli.md)。
 - **Antigravity CLI（`antigravity` / `agy`）**：
@@ -52,10 +52,10 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 
 | 角色 | 用途 | 自动权限 | 当前已固化配置 |
 |---|---|---|---|
-| `implement` | 按已确认方案落地改代码（干活执行手） | `write`（写入） | `codex` / `gpt-6.2-sol`（`xhigh`），听从架构/评审模型指挥执行 |
-| `critique` | 动手前方案挑刺（按当前宿主交叉） | `read`（只读） | 当前宿主为 **Codex** → `antigravity` / `gemini-4-neon-xhigh`；当前宿主为 **Antigravity** → `codex` / `gpt-6.2-astra`（`ultra`） |
-| `review` | 写完后的独立代码审查 | `read`（只读） | `codex` / `gpt-6.2-sol`（`xhigh`，全新只读独立会话） |
-| `diagnose` | 疑难缺陷双路独立会诊 | `read`（只读） | 槽位 1：`codex` / `gpt-6.2-astra`（`ultra`）；槽位 2：`antigravity` / `gemini-4-neon-xhigh` |
+| `implement` | 按已确认方案落地改代码（干活执行手） | `write`（写入） | `codex` / `gpt-6.3-astra`（`max`），听从架构/评审模型指挥执行 |
+| `critique` | 动手前方案挑刺（按当前宿主交叉） | `read`（只读） | 当前宿主为 **Codex** → `antigravity` / `gemini-4-neon-xhigh`；当前宿主为 **Antigravity** → `codex` / `gpt-6.3-astra`（`ultra`） |
+| `review` | 写完后的独立代码审查 | `read`（只读） | `codex` / `gpt-6.3-astra`（`max`，全新只读独立会话） |
+| `diagnose` | 疑难缺陷双路独立会诊 | `read`（只读） | 槽位 1：`codex` / `gpt-6.3-astra`（`ultra`）；槽位 2：`antigravity` / `gemini-4-neon-xhigh` |
 
 - **返回状态处理**：
   - `NEEDS_ROLE_CHOICE`（退出码 `12`）：把 `candidates`（含 `host`、`hark` 与可用本机 CLI）展示给用户问一次；长期记住用 `cli_delegate.py config --set-role <role>=<选择>` 保存，仅本次则传 `--runner` 或直接走对应通道。
@@ -101,7 +101,7 @@ description: "统一委派外部网页模型与本机 CLI Agent（Codex / Antigr
 | 产品 | 实际入口 | 操作与限制 |
 |---|---|---|
 | 本机 CLI 统一调度 | `scripts/cli_delegate.py`（`codex` / `agy` / `opencode`） | [权限分级、会话续接、角色路由、模型查询与 Claude 拦截](references/cli-delegate.md) |
-| Codex CLI / GPT | `scripts/cli_delegate.py --runner codex` | [Sol / Astra / Luna 选型、推理档位与联网核验](references/codex-cli.md) |
+| Codex CLI / GPT | `scripts/cli_delegate.py --runner codex` | [Astra / Luna 选型、推理档位与联网核验](references/codex-cli.md) |
 | Antigravity CLI | `scripts/cli_delegate.py --runner antigravity` | [Neon Extra High / Hydrogen High 与 Neon 额度兜底（已移除 Argon）](references/antigravity.md) |
 | Hark / Claude Opus 5.5 | `https://hark.com/projects/new` | [项目优先、聊天兜底、直接使用默认模型、严禁改调本机 Claude Code CLI](references/hark.md) |
 | OpenAI / Codex 生图 API | `scripts/openai_image.py`（`https://api.openai.com/v1`） | [GPT Image 2.6 Flare/Sunburst、2K 预设、凭据与计费保护](references/openai-image.md) |

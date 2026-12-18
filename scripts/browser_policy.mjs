@@ -19,24 +19,24 @@ export const HARK_MODEL = 'Claude Opus 5.5';
 const HARK_PROVIDER_ALIASES = new Set(['hark', 'claude', 'cc', 'claude-code', 'claude_code', 'claudecode', 'opus', '克劳德']);
 const HARK_MODEL_ALIASES = new Set(['claude opus 5.5', 'claude-opus-5.5', 'claude', 'opus', 'claude opus', 'hark', '克劳德']);
 export const DELEGATE_ROLES = Object.freeze({
-  review: Object.freeze({mode: 'read', slots: 1, runner: 'codex', model: 'gpt-6.2-sol', effort: 'xhigh'}),
+  review: Object.freeze({mode: 'read', slots: 1, runner: 'codex', model: 'gpt-6.3-astra', effort: 'max'}),
   critique: Object.freeze({
     mode: 'read',
     slots: 1,
     byHost: Object.freeze({
       codex: Object.freeze({runner: 'antigravity', model: 'gemini-4-neon-xhigh'}),
-      antigravity: Object.freeze({runner: 'codex', model: 'gpt-6.2-astra', effort: 'ultra'}),
+      antigravity: Object.freeze({runner: 'codex', model: 'gpt-6.3-astra', effort: 'ultra'}),
     }),
   }),
   diagnose: Object.freeze({
     mode: 'read',
     slots: 2,
     targets: Object.freeze([
-      Object.freeze({runner: 'codex', model: 'gpt-6.2-astra', effort: 'ultra'}),
+      Object.freeze({runner: 'codex', model: 'gpt-6.3-astra', effort: 'ultra'}),
       Object.freeze({runner: 'antigravity', model: 'gemini-4-neon-xhigh'}),
     ]),
   }),
-  implement: Object.freeze({mode: 'write', slots: 1, runner: 'codex', model: 'gpt-6.2-sol', effort: 'xhigh'}),
+  implement: Object.freeze({mode: 'write', slots: 1, runner: 'codex', model: 'gpt-6.3-astra', effort: 'max'}),
 });
 const OPENCODE_TASKS = new Set(['chat', 'code', 'frontend', 'complex', 'design', 'architecture', 'extraction', 'review']);
 export const ANTIGRAVITY_MODELS = Object.freeze({
@@ -54,17 +54,15 @@ const ANTIGRAVITY_TASK_MODELS = Object.freeze({
   chat: ANTIGRAVITY_MODELS.hydrogen,
 });
 const CODEX_MODELS = Object.freeze({
-  astra: 'gpt-6.2-astra',
-  sol: 'gpt-6.2-sol',
+  astra: 'gpt-6.3-astra',
   luna: 'gpt-6-luna',
-  previousSol: 'gpt-6.1-sol',
 });
 const CODEX_TASKS = Object.freeze({
-  chat: CODEX_MODELS.sol,
-  code: CODEX_MODELS.sol,
-  frontend: CODEX_MODELS.sol,
-  complex: CODEX_MODELS.sol,
-  review: CODEX_MODELS.sol,
+  chat: CODEX_MODELS.astra,
+  code: CODEX_MODELS.astra,
+  frontend: CODEX_MODELS.astra,
+  complex: CODEX_MODELS.astra,
+  review: CODEX_MODELS.astra,
   design: CODEX_MODELS.astra,
   architecture: CODEX_MODELS.astra,
   extraction: CODEX_MODELS.luna,
@@ -197,7 +195,11 @@ export function taskRoute(task, {provider, model, scene = 'normal'} = {}) {
     if (!Object.hasOwn(CODEX_TASKS, task)) throw new Error('这类任务未配置 Codex CLI');
     if (normalizedModel && !codexModel) throw new Error('Codex CLI 未配置此 GPT 型号');
     const primary = normalizedModel || CODEX_TASKS[task];
-    const thinking = primary === CODEX_MODELS.luna ? 'low' : primary === CODEX_MODELS.astra ? 'ultra' : 'xhigh';
+    const thinking = primary === CODEX_MODELS.luna
+      ? 'low'
+      : ['design', 'architecture'].includes(task)
+        ? 'ultra'
+        : 'max';
     return {
       provider: selected,
       model: primary,

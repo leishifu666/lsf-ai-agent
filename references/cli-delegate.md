@@ -10,7 +10,7 @@
 
 | 正式 Runner 名 | 别名 | 发现命令 | 只读模式（`--mode read`，默认） | 写入模式（`--mode write`） | 会话续接参数 | 模型列表查询 |
 |---|---|---|---|---|---|---|
-| `codex` | `gpt`, `codex-cli` | `codex` | 新建 `--sandbox read-only`；续接 `-c sandbox_mode="read-only"` | `--dangerously-bypass-approvals-and-sandbox` | `codex exec resume ... <thread_id> -` | 无非交互子命令（按 [Codex CLI](codex-cli.md) 传 `gpt-6.2-sol` / `gpt-6.2-astra` / `gpt-6-luna`） |
+| `codex` | `gpt`, `codex-cli` | `codex` | 新建 `--sandbox read-only`；续接 `-c sandbox_mode="read-only"` | `--dangerously-bypass-approvals-and-sandbox` | `codex exec resume ... <thread_id> -` | 无非交互子命令（按 [Codex CLI](codex-cli.md) 传 `gpt-6.3-astra` / `gpt-6-luna`） |
 | `antigravity` | `agy`, `anti` | `agy` | `--mode plan` | `--dangerously-skip-permissions` | `--conversation <conversation_id>` | `models --runner agy`（调用 `agy models`） |
 | `opencode` | `oc` | `opencode` | `--agent plan` + `OPENCODE_PERMISSION` 拒绝 edit/bash/external_directory/question | `OPENCODE_PERMISSION` 放行 edit/bash/external_directory，拒绝 question | `--session <session_id>` | `models --runner opencode`（调用 `opencode models`） |
 
@@ -41,15 +41,15 @@ CLI_DELEGATE onboard --enable codex,antigravity,opencode --default-runner ask
 
 # 查看或更新配置（支持 runner[:model][@effort] 与按宿主 @codex/@antigravity 交叉配置）
 CLI_DELEGATE config
-CLI_DELEGATE config --set-model codex=gpt-6.2-sol --set-effort codex=xhigh
+CLI_DELEGATE config --set-model codex=gpt-6.3-astra --set-effort codex=max
 CLI_DELEGATE config --set-model antigravity=gemini-4-neon-xhigh
 CLI_DELEGATE config --set-bin opencode=<可执行文件绝对路径>
-CLI_DELEGATE config --set-role implement=codex:gpt-6.2-sol@xhigh
-CLI_DELEGATE config --set-role review=codex:gpt-6.2-sol@xhigh
+CLI_DELEGATE config --set-role implement=codex:gpt-6.3-astra@max
+CLI_DELEGATE config --set-role review=codex:gpt-6.3-astra@max
 CLI_DELEGATE config --set-role critique@codex=antigravity:gemini-4-neon-xhigh
-CLI_DELEGATE config --set-role critique@antigravity=codex:gpt-6.2-astra@ultra
+CLI_DELEGATE config --set-role critique@antigravity=codex:gpt-6.3-astra@ultra
 CLI_DELEGATE config --set-role critique@default=antigravity:gemini-4-neon-xhigh
-CLI_DELEGATE config --set-role diagnose=codex:gpt-6.2-astra@ultra,antigravity:gemini-4-neon-xhigh
+CLI_DELEGATE config --set-role diagnose=codex:gpt-6.3-astra@ultra,antigravity:gemini-4-neon-xhigh
 ```
 
 ### 2. 查询真实模型列表
@@ -65,7 +65,7 @@ CLI_DELEGATE models --runner opencode --json
 
 ```text
 # 只读分析/复杂架构/3D 方案（默认 read；Astra 使用 ultra 档）
-CLI_DELEGATE run --runner codex --model gpt-6.2-astra --effort ultra \
+CLI_DELEGATE run --runner codex --model gpt-6.3-astra --effort ultra \
   --workspace "<项目绝对路径>" --file "<入口文件>" \
   --prompt "<委托契约>" --json
 
@@ -74,11 +74,11 @@ CLI_DELEGATE run --runner antigravity --model gemini-4-neon-xhigh \
   --workspace "<项目绝对路径>" --prompt-file "<提示文件路径>" --json
 
 # 用户明确授权外部 CLI 直接改代码时，显式传 --mode write 或走 --role implement
-CLI_DELEGATE run --runner codex --model gpt-6.2-sol --effort xhigh --mode write \
+CLI_DELEGATE run --runner codex --model gpt-6.3-astra --effort max --mode write \
   --workspace "<项目绝对路径>" --prompt-file "<契约文件>" --json
 
 # 仅 codex 支持 --image（附参考图）与 --search（开启实时联网）
-CLI_DELEGATE run --runner codex --model gpt-6.2-sol --effort xhigh \
+CLI_DELEGATE run --runner codex --model gpt-6.3-astra --effort max \
   --image "<图片路径>" --search --workspace "<项目绝对路径>" --prompt "<提示>" --json
 
 # 同一 runner 续接原会话（只传本轮新增发现或返工要求）
@@ -93,10 +93,10 @@ CLI_DELEGATE run --runner opencode --workspace "<项目绝对路径>" --prompt "
 
 | 角色 | 用途 | 锁定模式 | 槽位数 | 当前默认分工 |
 |---|---|---|---|---|
-| `implement` | 按已确认方案落地实现（主力执行手） | `write` | 1 | `codex:gpt-6.2-sol@xhigh`（听从架构/评审模型指挥干活） |
-| `critique` | 动手前方案挑刺（按当前宿主交叉） | `read` | 1 | `--host codex` → `antigravity:gemini-4-neon-xhigh`；`--host antigravity` → `codex:gpt-6.2-astra@ultra` |
-| `review` | 写完后独立代码审查 | `read` | 1 | `codex:gpt-6.2-sol@xhigh`（全新只读独立会话） |
-| `diagnose` | 疑难缺陷双路独立会诊 | `read` | 2（`--role-slot 1` 与 `2`） | 槽位 1：`codex:gpt-6.2-astra@ultra`；槽位 2：`antigravity:gemini-4-neon-xhigh` |
+| `implement` | 按已确认方案落地实现（主力执行手） | `write` | 1 | `codex:gpt-6.3-astra@max`（听从架构/评审模型指挥干活） |
+| `critique` | 动手前方案挑刺（按当前宿主交叉） | `read` | 1 | `--host codex` → `antigravity:gemini-4-neon-xhigh`；`--host antigravity` → `codex:gpt-6.3-astra@ultra` |
+| `review` | 写完后独立代码审查 | `read` | 1 | `codex:gpt-6.3-astra@max`（全新只读独立会话） |
+| `diagnose` | 疑难缺陷双路独立会诊 | `read` | 2（`--role-slot 1` 与 `2`） | 槽位 1：`codex:gpt-6.3-astra@ultra`；槽位 2：`antigravity:gemini-4-neon-xhigh` |
 
 调用方式：
 
